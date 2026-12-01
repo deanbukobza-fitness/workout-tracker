@@ -30,6 +30,10 @@ model User {
   boostCustomerId            Int?      @unique
   boostSubscriptionActive    Boolean?
   boostSubscriptionCheckedAt DateTime?
+  // When her subscription was first found inactive (null while active, or
+  // never yet found inactive) - the start of her 30-day grace period
+  // before an unclaimed account gets hidden. See runBoostSync.
+  boostInactiveSince         DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

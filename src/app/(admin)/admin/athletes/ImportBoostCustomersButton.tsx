@@ -30,8 +30,7 @@ export default function ImportBoostCustomersButton() {
       } else {
         setIsError(false)
         setMessage(
-          `נמצאו ${data.totalRecurring} לקוחות עם הוראת קבע פעילה: ${data.created} חשבונות חדשים נוצרו, ${data.alreadyLinked} כבר היו מקושרות, ${data.skippedNoPhone} ללא טלפון תקין ב-Boost` +
-            (data.hiddenStale > 0 ? `, ${data.hiddenStale} חשבונות שלא תאמו יותר הוסתרו` : '')
+          `נמצאו ${data.totalRecurring} לקוחות עם הוראת קבע פעילה: ${data.created} חשבונות חדשים נוצרו, ${data.alreadyLinked} כבר היו מקושרות, ${data.skippedNoPhone} ללא טלפון תקין ב-Boost`
         )
         router.refresh()
       }

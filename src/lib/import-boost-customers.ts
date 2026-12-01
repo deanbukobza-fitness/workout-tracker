@@ -7,7 +7,6 @@ export interface BoostImportResult {
   created: number
   alreadyLinked: number
   skippedNoPhone: number
-  hiddenStale: number
 }
 
 // Pulls every BoostApp customer with an active recurring subscription
@@ -75,24 +74,5 @@ export async function runBoostImport(): Promise<BoostImportResult> {
     created++
   }
 
-  // Hide previously-imported, still-unclaimed accounts that no longer
-  // qualify as an active standing order (stale from a looser earlier
-  // import run) - never touches an account the athlete has already
-  // claimed (passwordHash set), since she's a real app user by then
-  // regardless of her current standing-order status.
-  let hiddenStale = 0
-  if (recurringIds.size > 0) {
-    const result = await prisma.user.updateMany({
-      where: {
-        role: 'ATHLETE',
-        passwordHash: null,
-        boostCustomerId: { not: null, notIn: Array.from(recurringIds) },
-        isActive: true,
-      },
-      data: { isActive: false, boostSubscriptionActive: false },
-    })
-    hiddenStale = result.count
-  }
-
-  return { totalRecurring: recurringIds.size, created, alreadyLinked, skippedNoPhone, hiddenStale }
+  return { totalRecurring: recurringIds.size, created, alreadyLinked, skippedNoPhone }
 }

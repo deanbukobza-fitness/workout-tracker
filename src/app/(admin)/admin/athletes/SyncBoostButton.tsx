@@ -22,7 +22,11 @@ export default function SyncBoostButton() {
         setMessage(data.error || 'הסנכרון נכשל')
       } else {
         setIsError(false)
-        setMessage(`נבדקו ${data.checked} מתאמנות, ${data.matched} נמצאו ב-Boost${data.failed ? `, ${data.failed} נכשלו` : ''}`)
+        setMessage(
+          `נבדקו ${data.checked} מתאמנות, ${data.matched} נמצאו ב-Boost` +
+            (data.failed ? `, ${data.failed} נכשלו` : '') +
+            (data.hiddenAfterGrace ? `, ${data.hiddenAfterGrace} הוסתרו אחרי 30 ימי חסד` : '')
+        )
         router.refresh()
       }
     } catch {
