@@ -60,38 +60,49 @@ export async function hasActiveSubscription(customerId: number): Promise<boolean
   return data.subscriptions.length > 0
 }
 
-interface BoostSubscription {
+export interface BoostSubscriptionRaw {
   customerId: number
   customerName: string
+  type?: string
+  status?: string
+  customerStatus?: string
   recurringOrderId: number | null
   startDate: string | null
 }
 
+// Fetches every page of /api/subscriptions for a given (already-encoded)
+// query string, with no interpretation of the rows - shared by the real
+// sync logic and by the debug route so pagination lives in one place.
+export async function listSubscriptionsRaw(queryParams: string): Promise<BoostSubscriptionRaw[]> {
+  const rows: BoostSubscriptionRaw[] = []
+  let page = 1
+  for (;;) {
+    const data = await boostFetch<{
+      meta: { totalPages: number }
+      subscriptions: BoostSubscriptionRaw[]
+    }>(`/api/subscriptions?${queryParams}&limit=100&page=${page}`)
+    rows.push(...data.subscriptions)
+    if (page >= data.meta.totalPages) break
+    page++
+  }
+  return rows
+}
+
 // Every customer currently holding an active, truly-billing recurring
-// subscription (חיוב מתחדש / הוראת קבע) - paginated at 100/page, business-wide.
+// subscription (חיוב מתחדש / הוראת קבע) - business-wide.
 // status=active alone isn't enough: it also includes subscriptions that
 // haven't started yet (startDate in the future/unset) and ones with no
 // recorded link to an actual recurring order (recurringOrderId null) -
 // both inflate the count without being a real, currently-charging standing
 // order, so they're excluded here.
 export async function listActiveRecurringCustomerIds(): Promise<Set<number>> {
+  const rows = await listSubscriptionsRaw('status=active&type=recurring&customerStatus=active')
   const ids = new Set<number>()
   const now = new Date()
-  let page = 1
-  for (;;) {
-    const data = await boostFetch<{
-      meta: { totalPages: number }
-      subscriptions: BoostSubscription[]
-    }>(
-      `/api/subscriptions?status=active&type=recurring&customerStatus=active&limit=100&page=${page}`
-    )
-    for (const s of data.subscriptions) {
-      if (!s.recurringOrderId) continue
-      if (!s.startDate || new Date(s.startDate) > now) continue
-      ids.add(s.customerId)
-    }
-    if (page >= data.meta.totalPages) break
-    page++
+  for (const s of rows) {
+    if (!s.recurringOrderId) continue
+    if (!s.startDate || new Date(s.startDate) > now) continue
+    ids.add(s.customerId)
   }
   return ids
 }
