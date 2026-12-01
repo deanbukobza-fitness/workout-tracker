@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent } from '@/components/ui/card'
 import { registerAction } from '@/app/actions/auth'
 import Link from 'next/link'
+import Logo from '@/components/shared/Logo'
 
 type PhoneCheck =
   | { step: 'phone' }
@@ -39,10 +40,8 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-5 py-10">
-      <div className="mb-8 text-center">
-        <div className="text-4xl font-light tracking-[0.25em] text-primary">REVIVE</div>
-        <div className="mt-2 text-sm text-muted-foreground">הרשמה למערכת</div>
-      </div>
+      <Logo priority className="mb-3 h-auto w-56" />
+      <p className="mb-8 text-sm text-muted-foreground">הרשמה למערכת</p>
       <Card className="w-full max-w-sm py-6">
         <CardContent className="px-6">
           {state?.error && (

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
+import Logo from '@/components/shared/Logo'
 
 const navItems = [
   { href: '/admin', label: 'לוח בקרה' },
@@ -20,7 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {/* Top bar */}
       <header className="border-b border-border bg-card px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-6">
-          <span className="text-lg font-light tracking-[0.2em] text-primary">REVIVE</span>
+          <Logo className="h-7 w-auto" />
           <nav className="hidden md:flex items-center gap-1">
             {navItems.map(({ href, label }) => (
               <Link

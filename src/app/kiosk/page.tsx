@@ -2,6 +2,7 @@ import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
 import { getLiveClasses, type BoostClass } from '@/lib/boostapp'
 import AthletePicker from './AthletePicker'
+import Logo from '@/components/shared/Logo'
 
 export default async function KioskPage() {
   const session = await getSession()
@@ -20,7 +21,7 @@ export default async function KioskPage() {
     <div className="min-h-screen bg-background px-6 py-10">
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="text-center space-y-2">
-          <div className="text-3xl font-light tracking-[0.25em] text-primary">REVIVE</div>
+          <Logo priority className="mx-auto mb-4 h-auto w-52" />
           {liveClasses.length > 0 ? (
             <p className="text-muted-foreground">
               מתקיים עכשיו:{' '}

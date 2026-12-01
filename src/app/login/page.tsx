@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { loginAction } from '@/app/actions/auth'
 import Link from 'next/link'
 import { Suspense } from 'react'
+import Logo from '@/components/shared/Logo'
 
 function LoginContent() {
   const [error, setError] = useState<string | null>(null)
@@ -35,10 +36,7 @@ function LoginContent() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-5 py-10">
-      <div className="mb-8 text-center">
-        <div className="text-4xl font-light tracking-[0.25em] text-primary">REVIVE</div>
-        <div className="mt-2 text-sm text-muted-foreground">סטודיו לאימוני כוח</div>
-      </div>
+      <Logo priority className="mb-10 h-auto w-56" />
       <Card className="w-full max-w-sm py-6">
         <CardContent className="px-6">
           {registered && (
