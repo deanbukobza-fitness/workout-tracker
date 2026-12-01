@@ -63,19 +63,33 @@ export async function hasActiveSubscription(customerId: number): Promise<boolean
 interface BoostSubscription {
   customerId: number
   customerName: string
+  recurringOrderId: number | null
+  startDate: string | null
 }
 
-// Every customer currently holding an active recurring subscription
-// (חיוב מתחדש / הוראת קבע) - paginated at 100/page, business-wide.
+// Every customer currently holding an active, truly-billing recurring
+// subscription (חיוב מתחדש / הוראת קבע) - paginated at 100/page, business-wide.
+// status=active alone isn't enough: it also includes subscriptions that
+// haven't started yet (startDate in the future/unset) and ones with no
+// recorded link to an actual recurring order (recurringOrderId null) -
+// both inflate the count without being a real, currently-charging standing
+// order, so they're excluded here.
 export async function listActiveRecurringCustomerIds(): Promise<Set<number>> {
   const ids = new Set<number>()
+  const now = new Date()
   let page = 1
   for (;;) {
     const data = await boostFetch<{
       meta: { totalPages: number }
       subscriptions: BoostSubscription[]
-    }>(`/api/subscriptions?status=active&type=recurring&limit=100&page=${page}`)
-    for (const s of data.subscriptions) ids.add(s.customerId)
+    }>(
+      `/api/subscriptions?status=active&type=recurring&customerStatus=active&limit=100&page=${page}`
+    )
+    for (const s of data.subscriptions) {
+      if (!s.recurringOrderId) continue
+      if (!s.startDate || new Date(s.startDate) > now) continue
+      ids.add(s.customerId)
+    }
     if (page >= data.meta.totalPages) break
     page++
   }
