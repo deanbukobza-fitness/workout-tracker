@@ -19,6 +19,7 @@ model User {
   name         String
   passwordHash String?
   role         Role       @default(ATHLETE)
+  isActive     Boolean    @default(true)
   bodyweightKg Float?
   birthDate    DateTime?
   phone        String?
