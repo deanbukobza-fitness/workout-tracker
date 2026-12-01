@@ -4,9 +4,10 @@ import { useActionState, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { registerAction } from '@/app/actions/auth'
 import Link from 'next/link'
+import Logo from '@/components/shared/Logo'
 
 type PhoneCheck =
   | { step: 'phone' }
@@ -38,16 +39,13 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-pink-50 to-purple-50">
-      <Card className="w-full max-w-sm shadow-lg">
-        <CardHeader className="text-center">
-          <div className="text-4xl mb-2">🏋️‍♀️</div>
-          <CardTitle className="text-2xl">הרשמה למערכת</CardTitle>
-          <CardDescription>צרי חשבון חדש</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-5 py-10">
+      <Logo priority className="mb-3 h-auto w-56" />
+      <p className="mb-8 text-sm text-muted-foreground">הרשמה למערכת</p>
+      <Card className="w-full max-w-sm py-6">
+        <CardContent className="px-6">
           {state?.error && (
-            <div className="mb-4 rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-800 text-center">
+            <div className="mb-4 rounded-lg bg-destructive-soft p-3 text-sm text-destructive text-center">
               {state.error}
             </div>
           )}
@@ -65,7 +63,7 @@ export default function RegisterPage() {
                   required
                 />
               </div>
-              <Button type="submit" className="w-full" disabled={checking}>
+              <Button type="submit" size="lg" className="w-full" disabled={checking}>
                 {checking ? 'בודקת...' : 'המשך'}
               </Button>
             </form>
@@ -86,7 +84,7 @@ export default function RegisterPage() {
             <form action={action} className="space-y-4">
               <input type="hidden" name="phone" value={check.phone} />
               {check.prefillName && (
-                <div className="rounded-md bg-pink-50 border border-pink-200 p-3 text-sm text-pink-800 text-center">
+                <div className="rounded-lg bg-secondary p-3 text-sm text-secondary-foreground text-center">
                   מצאנו אותך! רק צריך להשלים מייל וסיסמה.
                 </div>
               )}
@@ -115,7 +113,7 @@ export default function RegisterPage() {
                   required
                 />
               </div>
-              <Button type="submit" className="w-full" disabled={pending}>
+              <Button type="submit" size="lg" className="w-full" disabled={pending}>
                 {pending ? 'נרשמת...' : 'הרשמה'}
               </Button>
               <button

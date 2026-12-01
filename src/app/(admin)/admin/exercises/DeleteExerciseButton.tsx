@@ -26,7 +26,7 @@ export default function DeleteExerciseButton({ exerciseId, exerciseName }: Props
     <Button
       variant="outline"
       size="sm"
-      className="text-red-500 hover:bg-red-50 hover:border-red-300"
+      className="text-destructive/80 hover:bg-destructive-soft hover:text-destructive"
       onClick={handleDelete}
       disabled={loading}
     >

@@ -57,7 +57,7 @@ export default function AthletePicker({ liveClassId }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="חיפוש לפי שם..."
-          className="h-14 text-lg pr-10"
+          className="h-14 text-lg pr-10 rounded-xl"
         />
       </div>
 
@@ -65,7 +65,7 @@ export default function AthletePicker({ liveClassId }: Props) {
         <div className="flex justify-center">
           <button
             onClick={() => setShowAll((v) => !v)}
-            className="flex items-center gap-1 text-sm text-pink-600 hover:underline"
+            className="flex items-center gap-1 text-sm text-primary hover:underline"
           >
             <Users size={14} />
             {showAll ? 'הצג רק את מי שבשיעור' : 'לא רואה את השם שלך? הצג את כל המתאמנות'}
@@ -81,7 +81,7 @@ export default function AthletePicker({ liveClassId }: Props) {
             <button
               key={a.id}
               onClick={() => router.push(`/kiosk/${a.id}`)}
-              className="rounded-2xl border-2 border-pink-200 bg-pink-50 hover:bg-pink-100 active:bg-pink-200 transition-colors py-6 px-4 text-lg font-bold text-center shadow-sm"
+              className="rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary transition-colors py-6 px-4 text-lg font-medium text-center"
             >
               {a.name}
             </button>

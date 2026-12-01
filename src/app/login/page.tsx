@@ -5,10 +5,11 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { loginAction } from '@/app/actions/auth'
 import Link from 'next/link'
 import { Suspense } from 'react'
+import Logo from '@/components/shared/Logo'
 
 function LoginContent() {
   const [error, setError] = useState<string | null>(null)
@@ -34,19 +35,17 @@ function LoginContent() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-pink-50 to-purple-50">
-      <Card className="w-full max-w-sm shadow-lg">
-        <CardHeader className="text-center">
-          <CardTitle className="text-3xl font-bold tracking-wide">Revive</CardTitle>
-        </CardHeader>
-        <CardContent>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-5 py-10">
+      <Logo priority className="mb-10 h-auto w-56" />
+      <Card className="w-full max-w-sm py-6">
+        <CardContent className="px-6">
           {registered && (
-            <div className="mb-4 rounded-md bg-green-50 border border-green-200 p-3 text-sm text-green-800 text-center">
+            <div className="mb-4 rounded-lg bg-success-soft p-3 text-sm text-success text-center">
               נרשמת בהצלחה! כנסי עם הפרטים שלך
             </div>
           )}
           {error && (
-            <div className="mb-4 rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-800 text-center">
+            <div className="mb-4 rounded-lg bg-destructive-soft p-3 text-sm text-destructive text-center">
               {error}
             </div>
           )}
@@ -59,7 +58,7 @@ function LoginContent() {
               <Label htmlFor="password">סיסמה</Label>
               <Input id="password" name="password" type="password" placeholder="••••••" required />
             </div>
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" size="lg" className="w-full" disabled={loading}>
               {loading ? 'מתחברת...' : 'כניסה'}
             </Button>
           </form>

@@ -3,7 +3,6 @@ import { prisma } from '@/lib/prisma'
 import { getTodaysKeyExercises } from '@/lib/key-exercises'
 import Link from 'next/link'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { Search } from 'lucide-react'
 
 export default async function LogPage({
@@ -29,8 +28,8 @@ export default async function LogPage({
   const keyIds = new Set(keyExercises.map((k) => k.exercise.id))
 
   return (
-    <div className="p-4 space-y-5 max-w-xl mx-auto">
-      <h1 className="text-2xl font-bold pt-2">בחרי תרגיל</h1>
+    <div className="px-5 pt-8 pb-6 space-y-6 max-w-xl mx-auto">
+      <h1 className="text-2xl font-semibold">בחרי תרגיל</h1>
 
       {/* Search */}
       <div className="relative">
@@ -48,18 +47,16 @@ export default async function LogPage({
       {/* Key exercises (always shown) */}
       {!q && keyExercises.length > 0 && (
         <section>
-          <h2 className="font-semibold text-sm text-pink-600 mb-2">🔑 תרגילי היום</h2>
+          <h2 className="text-sm font-medium text-muted-foreground mb-3">תרגילי היום</h2>
           <div className="space-y-2">
             {keyExercises.map(({ slot, exercise }) => (
               <Link
                 key={slot}
                 href={`/log/${exercise.id}`}
-                className="flex items-center justify-between rounded-lg border-2 border-pink-200 bg-pink-50 p-3 hover:bg-pink-100 transition-colors"
+                className="flex items-center justify-between rounded-xl border border-primary/30 bg-card px-4 py-3.5 hover:bg-secondary transition-colors"
               >
                 <span className="font-semibold">{exercise.name}</span>
-                <Badge variant="outline" className="text-pink-600 border-pink-300">
-                  מפתח
-                </Badge>
+                <span className="text-xs font-medium text-primary">מפתח</span>
               </Link>
             ))}
           </div>
@@ -68,19 +65,19 @@ export default async function LogPage({
 
       {/* All exercises */}
       <section>
-        <h2 className="font-semibold text-sm text-muted-foreground mb-2">
+        <h2 className="text-sm font-medium text-muted-foreground mb-3">
           {q ? `תוצאות עבור "${q}"` : 'כל התרגילים'}
         </h2>
-        <div className="space-y-2">
+        <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
           {allExercises.map((exercise) => (
             <Link
               key={exercise.id}
               href={`/log/${exercise.id}`}
-              className="flex items-center justify-between rounded-lg border border-border bg-card p-3 hover:bg-muted transition-colors"
+              className="flex items-center justify-between px-4 py-3.5 hover:bg-secondary transition-colors"
             >
               <span className="font-medium">{exercise.name}</span>
               {keyIds.has(exercise.id) && (
-                <Badge className="bg-pink-100 text-pink-600 border-pink-200">מפתח</Badge>
+                <span className="text-xs font-medium text-primary">מפתח</span>
               )}
             </Link>
           ))}

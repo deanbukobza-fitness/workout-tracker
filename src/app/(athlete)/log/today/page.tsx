@@ -20,7 +20,7 @@ export default async function TodayKeyExercisesPage() {
         חזרה
       </Link>
 
-      <h1 className="text-2xl font-bold text-center mb-8">איזה תרגיל מתחילות?</h1>
+      <h1 className="text-2xl font-semibold text-center mb-8">איזה תרגיל מתחילות?</h1>
 
       {keyExercises.length === 0 ? (
         <p className="text-muted-foreground text-center">לא הוגדרו תרגילי מפתח להיום</p>
@@ -30,10 +30,10 @@ export default async function TodayKeyExercisesPage() {
             <Link
               key={slot}
               href={`/log/today/${exercise.id}`}
-              className="flex flex-col items-center justify-center rounded-2xl border-2 border-pink-200 bg-pink-50 hover:bg-pink-100 transition-colors py-10 px-4 shadow-sm"
+              className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card hover:bg-secondary transition-colors py-10 px-4"
             >
-              <span className="text-sm text-pink-400 font-medium mb-1">תרגיל {slot}</span>
-              <span className="text-2xl font-bold text-center">{exercise.name}</span>
+              <span className="text-xs tracking-wide text-muted-foreground mb-2">תרגיל {slot}</span>
+              <span className="text-xl font-semibold text-center">{exercise.name}</span>
             </Link>
           ))}
         </div>

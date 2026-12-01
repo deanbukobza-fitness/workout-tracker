@@ -51,29 +51,29 @@ export default async function AdminDashboardPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-4 text-center">
-            <Users size={24} className="mx-auto mb-1 text-muted-foreground" />
-            <div className="text-2xl font-bold">{athletes.length}</div>
+            <Users size={20} strokeWidth={1.5} className="mx-auto mb-1.5 text-muted-foreground" />
+            <div className="text-2xl font-semibold tabular-nums">{athletes.length}</div>
             <div className="text-xs text-muted-foreground">סה״כ מתאמנות</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4 text-center">
-            <UserCheck size={24} className="mx-auto mb-1 text-green-500" />
-            <div className="text-2xl font-bold text-green-600">{activeCount}</div>
+            <UserCheck size={20} strokeWidth={1.5} className="mx-auto mb-1.5 text-success" />
+            <div className="text-2xl font-semibold tabular-nums">{activeCount}</div>
             <div className="text-xs text-muted-foreground">פעילות (14 יום)</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4 text-center">
-            <UserX size={24} className="mx-auto mb-1 text-red-400" />
-            <div className="text-2xl font-bold text-red-500">{inactiveCount}</div>
+            <UserX size={20} strokeWidth={1.5} className="mx-auto mb-1.5 text-destructive" />
+            <div className="text-2xl font-semibold tabular-nums">{inactiveCount}</div>
             <div className="text-xs text-muted-foreground">לא פעילות</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4 text-center">
-            <Trophy size={24} className="mx-auto mb-1 text-amber-500" />
-            <div className="text-2xl font-bold text-amber-600">{recentPRs.length}</div>
+            <Trophy size={20} strokeWidth={1.5} className="mx-auto mb-1.5 text-pr" />
+            <div className="text-2xl font-semibold tabular-nums">{recentPRs.length}</div>
             <div className="text-xs text-muted-foreground">שיאים (7 ימים)</div>
           </CardContent>
         </Card>
@@ -83,7 +83,7 @@ export default async function AdminDashboardPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Trophy size={18} className="text-amber-500" />
+            <Trophy size={16} className="text-pr" />
             שיאים אחרונים (7 ימים)
           </CardTitle>
         </CardHeader>
@@ -95,14 +95,14 @@ export default async function AdminDashboardPage() {
               {recentPRs.map((pr) => (
                 <div
                   key={pr.id}
-                  className="flex items-center justify-between rounded-lg bg-amber-50 border border-amber-200 p-3"
+                  className="flex items-center justify-between rounded-lg bg-pr-soft p-3"
                 >
                   <div>
                     <div className="font-medium text-sm">{pr.user.name}</div>
                     <div className="text-xs text-muted-foreground">{pr.exercise.name}</div>
                   </div>
                   <div className="text-left">
-                    <div className="text-sm font-bold text-amber-600">
+                    <div className="text-sm font-semibold text-pr-foreground tabular-nums">
                       {pr.totalVolume.toFixed(0)} ק״ג
                     </div>
                     <div className="text-xs text-muted-foreground">{formatDate(pr.loggedAt)}</div>
@@ -118,7 +118,7 @@ export default async function AdminDashboardPage() {
       {inactiveCount > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-red-500">
+            <CardTitle className="flex items-center gap-2 text-destructive">
               <UserX size={18} />
               מתאמנות לא פעילות (&gt;14 יום)
             </CardTitle>

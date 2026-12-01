@@ -68,7 +68,7 @@ export default function BenchmarkCurveSync({ exerciseId, pointCount, agePointCou
         </Button>
       </div>
       {message && (
-        <p className={`text-xs ${isError ? 'text-red-600' : 'text-muted-foreground'}`}>{message}</p>
+        <p className={`text-xs ${isError ? 'text-destructive' : 'text-muted-foreground'}`}>{message}</p>
       )}
     </div>
   )

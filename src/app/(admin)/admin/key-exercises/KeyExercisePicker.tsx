@@ -78,12 +78,8 @@ export default function KeyExercisePicker({ monthKey, exercises, initialSlots }:
         ))}
       </div>
 
-      <Button
-        onClick={handleSave}
-        disabled={saving}
-        className="bg-pink-600 hover:bg-pink-700"
-      >
-        {saving ? 'שומרת...' : saved ? '✓ נשמר!' : 'שמרי שינויים'}
+      <Button onClick={handleSave} disabled={saving}>
+        {saving ? 'שומרת...' : saved ? 'נשמר' : 'שמרי שינויים'}
       </Button>
     </div>
   )

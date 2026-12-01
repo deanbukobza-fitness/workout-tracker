@@ -57,7 +57,7 @@ export default function ImportBoostCustomersButton() {
         </Button>
       </div>
       {message && (
-        <p className={`text-sm ${isError ? 'text-red-600' : 'text-muted-foreground'}`}>{message}</p>
+        <p className={`text-sm ${isError ? 'text-destructive' : 'text-muted-foreground'}`}>{message}</p>
       )}
     </div>
   )
