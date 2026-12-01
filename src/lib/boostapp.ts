@@ -145,6 +145,39 @@ export async function getLiveClasses(): Promise<BoostClass[]> {
   })
 }
 
+export interface BoostCustomerClassEntry {
+  classId: number
+  bookingId: number
+  statusId: number
+  attended: boolean | null
+}
+
+// One customer's classes for a single day - used to work out whether she's
+// booked into a specific live class occurrence, since the dedicated
+// "who's booked into class X" endpoint isn't documented anywhere we can
+// read. The wrapping array's field name isn't confirmed either, so this
+// finds whichever field on the response is an array rather than guessing.
+export async function getCustomerClassesToday(customerId: number): Promise<BoostCustomerClassEntry[]> {
+  const { date } = jerusalemNow()
+  const data = await boostFetch<Record<string, unknown>>(
+    `/api/customers/${customerId}/classes?from=${date}&to=${date}`
+  )
+  for (const value of Object.values(data)) {
+    if (Array.isArray(value)) return value as BoostCustomerClassEntry[]
+  }
+  return []
+}
+
+// The docs group statusId into FULFILLED / NOT_FULFILLED / WAITING by bare
+// number, with no per-code names - NOT_FULFILLED is the closest to
+// "cancelled/no-show", so that's what's excluded from a live roster.
+// Everything else (FULFILLED or WAITING) counts as "on the roster."
+const NOT_FULFILLED_STATUS_IDS = new Set([3, 4, 5, 7])
+
+export function isCancelledStatus(statusId: number): boolean {
+  return NOT_FULFILLED_STATUS_IDS.has(statusId)
+}
+
 // Every active customer's id/name/phone, business-wide - paginated at
 // 300/page (the fixed page size on this endpoint).
 export async function listActiveCustomers(): Promise<
