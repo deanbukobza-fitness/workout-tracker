@@ -43,6 +43,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           user.passwordHash
         )
         if (!passwordMatch) return null
+        if (!user.isActive) return null
 
         return {
           id: user.id,

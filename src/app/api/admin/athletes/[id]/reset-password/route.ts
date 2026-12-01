@@ -1,17 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { randomBytes } from 'crypto'
 import bcrypt from 'bcryptjs'
 import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
+import { generatePassword } from '@/lib/generate-password'
 
 type Params = { params: Promise<{ id: string }> }
-
-const PASSWORD_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
-
-function generatePassword(length = 10) {
-  const bytes = randomBytes(length)
-  return Array.from(bytes, (b) => PASSWORD_CHARS[b % PASSWORD_CHARS.length]).join('')
-}
 
 export async function POST(_req: NextRequest, { params }: Params) {
   const session = await getSession()

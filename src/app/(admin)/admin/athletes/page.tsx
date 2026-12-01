@@ -1,43 +1,85 @@
 import { prisma } from '@/lib/prisma'
 import { formatDate } from '@/lib/date-utils'
 import { Badge } from '@/components/ui/badge'
+import Link from 'next/link'
 import ResetPasswordButton from './ResetPasswordButton'
 import EditPhoneButton from './EditPhoneButton'
+import EditNameButton from './EditNameButton'
+import ToggleAthleteActiveButton from './ToggleAthleteActiveButton'
+import AddAthleteButton from './AddAthleteButton'
 import SyncBoostButton from './SyncBoostButton'
 import ImportBoostCustomersButton from './ImportBoostCustomersButton'
 
-export default async function AdminAthletesPage() {
+export default async function AdminAthletesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>
+}) {
+  const { status } = await searchParams
+  const showHidden = status === 'hidden'
+
   const now = new Date()
   const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000)
 
-  const athletes = await prisma.user.findMany({
-    where: { role: 'ATHLETE' },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      phone: true,
-      passwordHash: true,
-      createdAt: true,
-      boostCustomerId: true,
-      boostSubscriptionActive: true,
-      boostSubscriptionCheckedAt: true,
-      workoutSessions: {
-        orderBy: { loggedAt: 'desc' },
-        take: 1,
-        select: { loggedAt: true },
+  const [athletes, activeCount, hiddenCount] = await Promise.all([
+    prisma.user.findMany({
+      where: { role: 'ATHLETE', isActive: !showHidden },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        passwordHash: true,
+        isActive: true,
+        createdAt: true,
+        boostCustomerId: true,
+        boostSubscriptionActive: true,
+        boostSubscriptionCheckedAt: true,
+        workoutSessions: {
+          orderBy: { loggedAt: 'desc' },
+          take: 1,
+          select: { loggedAt: true },
+        },
+        _count: { select: { workoutSessions: true } },
       },
-      _count: { select: { workoutSessions: true } },
-    },
-    orderBy: { name: 'asc' },
-  })
+      orderBy: { name: 'asc' },
+    }),
+    prisma.user.count({ where: { role: 'ATHLETE', isActive: true } }),
+    prisma.user.count({ where: { role: 'ATHLETE', isActive: false } }),
+  ])
 
   return (
     <div className="max-w-5xl mx-auto space-y-4">
-      <h1 className="text-2xl font-bold">מתאמנות ({athletes.length})</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">מתאמנות ({athletes.length})</h1>
+        <AddAthleteButton />
+      </div>
 
       <ImportBoostCustomersButton />
       <SyncBoostButton />
+
+      <div className="flex gap-2 border-b border-border">
+        <Link
+          href="/admin/athletes"
+          className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${
+            !showHidden
+              ? 'border-pink-600 text-pink-600'
+              : 'border-transparent text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          פעילות ({activeCount})
+        </Link>
+        <Link
+          href="/admin/athletes?status=hidden"
+          className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${
+            showHidden
+              ? 'border-pink-600 text-pink-600'
+              : 'border-transparent text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          מוסתרות ({hiddenCount})
+        </Link>
+      </div>
 
       <div className="overflow-hidden rounded-lg border border-border">
         <table className="w-full text-sm">
@@ -55,9 +97,9 @@ export default async function AdminAthletesPage() {
           <tbody className="divide-y divide-border">
             {athletes.map((a) => {
               const last = a.workoutSessions[0]?.loggedAt
-              let status: 'active' | 'inactive' | 'new' = 'new'
+              let activityStatus: 'active' | 'inactive' | 'new' = 'new'
               if (last) {
-                status = last >= fourteenDaysAgo ? 'active' : 'inactive'
+                activityStatus = last >= fourteenDaysAgo ? 'active' : 'inactive'
               }
 
               let subscriptionBadge
@@ -100,28 +142,41 @@ export default async function AdminAthletesPage() {
                     {last ? formatDate(last) : 'ללא אימונים'}
                   </td>
                   <td className="p-3 text-center">
-                    {status === 'active' && (
+                    {activityStatus === 'active' && (
                       <Badge className="bg-green-100 text-green-700 border-green-200">פעילה</Badge>
                     )}
-                    {status === 'inactive' && (
+                    {activityStatus === 'inactive' && (
                       <Badge className="bg-red-100 text-red-700 border-red-200">לא פעילה</Badge>
                     )}
-                    {status === 'new' && (
+                    {activityStatus === 'new' && (
                       <Badge className="bg-blue-100 text-blue-700 border-blue-200">חדשה</Badge>
                     )}
                   </td>
                   <td className="p-3 text-center">{subscriptionBadge}</td>
                   <td className="p-3 text-center">
                     <div className="flex items-center justify-center gap-1">
+                      <EditNameButton athleteId={a.id} currentName={a.name} />
                       <EditPhoneButton athleteId={a.id} currentPhone={a.phone} />
                       {a.passwordHash && (
                         <ResetPasswordButton athleteId={a.id} athleteName={a.name} />
                       )}
+                      <ToggleAthleteActiveButton
+                        athleteId={a.id}
+                        athleteName={a.name}
+                        isActive={a.isActive}
+                      />
                     </div>
                   </td>
                 </tr>
               )
             })}
+            {athletes.length === 0 && (
+              <tr>
+                <td colSpan={7} className="p-6 text-center text-muted-foreground">
+                  {showHidden ? 'אין מתאמנות מוסתרות' : 'אין מתאמנות פעילות'}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

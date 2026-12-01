@@ -18,6 +18,7 @@ export async function loginAction(formData: FormData) {
 
   const match = await bcrypt.compare(password, user.passwordHash)
   if (!match) return { error: 'מייל או סיסמה שגויים' }
+  if (!user.isActive) return { error: 'החשבון הזה הושבת. פני למנהלת הסטודיו.' }
 
   const secret = process.env.AUTH_SECRET!
   const isProduction = process.env.NODE_ENV === 'production'
