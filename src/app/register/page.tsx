@@ -23,7 +23,7 @@ export default function RegisterPage() {
     e.preventDefault()
     setChecking(true)
     try {
-      const res = await fetch(`/api/auth/check-phone?phone=${encodeURIComponent(phoneInput)}`)
+      const res = await fetch(`/api/register/check-phone?phone=${encodeURIComponent(phoneInput)}`)
       const data = await res.json()
       if (data.status === 'registered') {
         setCheck({ step: 'registered' })
