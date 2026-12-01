@@ -32,7 +32,7 @@ export default async function KioskPage() {
           <p className="text-sm text-muted-foreground">בחרי את השם שלך כדי להתחיל להזין אימון</p>
         </div>
 
-        <AthletePicker />
+        <AthletePicker liveClassId={liveClasses.length === 1 ? liveClasses[0].id : null} />
       </div>
     </div>
   )

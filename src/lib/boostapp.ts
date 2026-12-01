@@ -98,7 +98,9 @@ export interface BoostClass {
   startTime: string
   endTime: string
   coach?: { id: number; name: string } | null
+  section?: { id: number; name: string } | null
   remainingSpots?: number
+  isCancelled?: boolean
 }
 
 // "Now" in the studio's own timezone, as a {date, time} pair matching the
@@ -120,29 +122,65 @@ function jerusalemNow(): { date: string; time: string } {
   return { date: `${map.year}-${map.month}-${map.day}`, time: `${hour}:${map.minute}` }
 }
 
-// The studio's class(es) happening right now, filtered to whichever ones
-// count as strength training - there's no documented serviceId catalogue
-// to filter on reliably, so this matches BOOSTAPP_STRENGTH_CLASS_NAMES
-// (comma-separated substrings) against the free-text class name instead.
-// Label/context only - /api/classes carries no attendee/roster data.
+// The studio's class(es) happening right now, filtered to strength-training
+// ones only. Class type isn't reliably given by name or serviceId - it's
+// the room/section a class is held in (section.name, e.g. "סטודיו כוח")
+// that distinguishes it from Pilates etc. BOOSTAPP_STRENGTH_CLASS_NAMES
+// (comma-separated substrings matched against section.name) overrides the
+// default of "כוח" if ever needed. Label/context only - /api/classes
+// carries no participant data; see getClassParticipants for that.
 export async function getLiveClasses(): Promise<BoostClass[]> {
   const { date, time } = jerusalemNow()
 
-  const data = await boostFetch<{ days: { classes: { class: BoostClass }[] }[] }>(
-    `/api/classes?from=${date}&to=${date}`
-  )
-  const allClasses = data.days.flatMap((d) => d.classes.map((c) => c.class))
+  const data = await boostFetch<{
+    days: { classes: ({ class: BoostClass } | BoostClass)[] }[]
+  }>(`/api/classes?from=${date}&to=${date}`)
+  const allClasses = data.days.flatMap((d) => d.classes.map((c) => ('class' in c ? c.class : c)))
 
-  const strengthNames = (process.env.BOOSTAPP_STRENGTH_CLASS_NAMES || '')
+  const strengthSectionNames = (process.env.BOOSTAPP_STRENGTH_CLASS_NAMES || 'כוח')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
 
   return allClasses.filter((c) => {
+    if (c.isCancelled) return false
     const isLive = c.startTime <= time && time <= c.endTime
-    const isStrength = strengthNames.length === 0 || strengthNames.some((n) => c.name.includes(n))
+    const isStrength = strengthSectionNames.some((n) => c.section?.name?.includes(n))
     return isLive && isStrength
   })
+}
+
+export interface BoostClassParticipant {
+  name: string
+  phone: string | null
+  customerId: number
+  status: string
+  statusId: number
+  bookedAt: string | null
+  bookedVia: string | null
+  attended: boolean | null
+  isTrial: boolean
+  isRecurring: boolean
+  paymentMethod?: { subscriptionName?: string | null } | null
+}
+
+// A single class occurrence's real attendee list. participants/waitlist
+// sit at the response's top level (meta, date, class, registrationPolicy,
+// participants, waitlist) - not nested under `class`.
+export async function getClassParticipants(classId: number): Promise<BoostClassParticipant[]> {
+  const data = await boostFetch<{
+    participants: BoostClassParticipant[]
+    waitlist?: BoostClassParticipant[]
+  }>(`/api/classes/${classId}`)
+  return data.participants ?? []
+}
+
+// Booking statusId values that mean "not actually attending" (cancelled,
+// no-show, etc.) - excluded when building a live roster.
+const CANCELLED_STATUS_IDS = new Set([3, 4, 5, 7, 13, 14, 18, 19, 20, 27])
+
+export function isCancelledStatus(statusId: number): boolean {
+  return CANCELLED_STATUS_IDS.has(statusId)
 }
 
 // Every active customer's id/name/phone, business-wide - paginated at
