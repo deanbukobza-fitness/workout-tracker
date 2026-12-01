@@ -60,74 +60,36 @@ export async function hasActiveSubscription(customerId: number): Promise<boolean
   return data.subscriptions.length > 0
 }
 
-export interface BoostSubscriptionRaw {
-  customerId: number
-  customerName: string
-  type?: string
-  status?: string
-  customerStatus?: string
-  recurringOrderId: number | null
-  startDate: string | null
+interface BoostRecurringPayment {
+  clientId: number
+  clientName: string
+  status: string
+  cancelDate: string | null
 }
 
-// Fetches every page of /api/subscriptions for a given (already-encoded)
-// query string, with no interpretation of the rows - shared by the real
-// sync logic and by the debug route so pagination lives in one place.
-export async function listSubscriptionsRaw(queryParams: string): Promise<BoostSubscriptionRaw[]> {
-  const rows: BoostSubscriptionRaw[] = []
+// Every customer currently holding an active, truly-billing standing order
+// (הוראת קבע) - business-wide. Confirmed against live data: this endpoint's
+// own meta.totalRecurring already matches the business's real active-order
+// count, unlike /api/subscriptions?type=recurring, which also includes
+// subscriptions whose recurring order was already stopped/cancelled, bad
+// end dates, and separate one-off payments - inflating the count well past
+// the real number. status/cancelDate are still checked defensively in case
+// a non-active row ever appears.
+export async function listActiveRecurringCustomerIds(): Promise<Set<number>> {
+  const ids = new Set<number>()
   let page = 1
   for (;;) {
     const data = await boostFetch<{
       meta: { totalPages: number }
-      subscriptions: BoostSubscriptionRaw[]
-    }>(`/api/subscriptions?${queryParams}&limit=100&page=${page}`)
-    rows.push(...data.subscriptions)
+      recurringPayments: BoostRecurringPayment[]
+    }>(`/api/recurring-payments?page=${page}`)
+    for (const r of data.recurringPayments) {
+      if (r.status === 'active' && !r.cancelDate) ids.add(r.clientId)
+    }
     if (page >= data.meta.totalPages) break
     page++
   }
-  return rows
-}
-
-// Every customer currently holding an active, truly-billing recurring
-// subscription (חיוב מתחדש / הוראת קבע) - business-wide.
-// status=active alone isn't enough: it also includes subscriptions that
-// haven't started yet (startDate in the future/unset) and ones with no
-// recorded link to an actual recurring order (recurringOrderId null) -
-// both inflate the count without being a real, currently-charging standing
-// order, so they're excluded here.
-export async function listActiveRecurringCustomerIds(): Promise<Set<number>> {
-  const rows = await listSubscriptionsRaw('status=active&type=recurring&customerStatus=active')
-  const ids = new Set<number>()
-  const now = new Date()
-  for (const s of rows) {
-    if (!s.recurringOrderId) continue
-    if (!s.startDate || new Date(s.startDate) > now) continue
-    ids.add(s.customerId)
-  }
   return ids
-}
-
-// Diagnostic only: fetches every page of an arbitrary BoostApp list
-// endpoint whose exact response shape isn't known/documented (e.g.
-// /api/recurring-payments), with no assumptions about field names beyond
-// the standard { meta: { totalPages } } pagination envelope - the caller
-// inspects the raw pages to discover the real shape.
-export async function listRawPagesForDebug(
-  path: string,
-  maxPages = 50
-): Promise<Record<string, unknown>[]> {
-  const pages: Record<string, unknown>[] = []
-  let page = 1
-  for (;;) {
-    const sep = path.includes('?') ? '&' : '?'
-    const data = await boostFetch<Record<string, unknown>>(`${path}${sep}limit=100&page=${page}`)
-    pages.push(data)
-    const meta = data.meta as Record<string, unknown> | undefined
-    const totalPages = typeof meta?.totalPages === 'number' ? (meta.totalPages as number) : 1
-    if (page >= totalPages || page >= maxPages) break
-    page++
-  }
-  return pages
 }
 
 // Every active customer's id/name/phone, business-wide - paginated at
