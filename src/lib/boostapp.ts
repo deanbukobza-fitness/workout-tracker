@@ -18,7 +18,7 @@ function requireEnv(): { baseUrl: string; pApiKey: string; bApiKey: string } {
   return { baseUrl, pApiKey, bApiKey }
 }
 
-async function boostFetch<T>(path: string): Promise<T> {
+export async function boostFetch<T>(path: string): Promise<T> {
   const { baseUrl, pApiKey, bApiKey } = requireEnv()
   const headers = { 'p-api-key': pApiKey, 'b-api-key': bApiKey }
 
@@ -106,7 +106,7 @@ export interface BoostClass {
 // "Now" in the studio's own timezone, as a {date, time} pair matching the
 // YYYY-MM-DD / HH:mm shapes /api/classes uses - BoostApp documents all its
 // class dates/times as Asia/Jerusalem regardless of where this runs.
-function jerusalemNow(): { date: string; time: string } {
+export function jerusalemNow(): { date: string; time: string } {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Jerusalem',
     year: 'numeric',
