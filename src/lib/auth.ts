@@ -36,7 +36,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const user = await prisma.user.findUnique({
           where: { email: credentials.email as string },
         })
-        if (!user) return null
+        if (!user || !user.passwordHash) return null
 
         const passwordMatch = await bcrypt.compare(
           credentials.password as string,

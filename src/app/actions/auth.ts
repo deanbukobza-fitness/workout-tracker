@@ -14,7 +14,7 @@ export async function loginAction(formData: FormData) {
   if (!email || !password) return { error: 'יש למלא את כל השדות' }
 
   const user = await prisma.user.findUnique({ where: { email } })
-  if (!user) return { error: 'מייל או סיסמה שגויים' }
+  if (!user || !user.passwordHash) return { error: 'מייל או סיסמה שגויים' }
 
   const match = await bcrypt.compare(password, user.passwordHash)
   if (!match) return { error: 'מייל או סיסמה שגויים' }
@@ -69,15 +69,30 @@ export async function registerAction(
     return { error: 'מספר טלפון לא תקין' }
   }
 
-  const existing = await prisma.user.findUnique({ where: { email } })
-  if (existing) {
+  const existingEmail = await prisma.user.findUnique({ where: { email } })
+  if (existingEmail) {
     return { error: 'כתובת המייל כבר רשומה במערכת' }
   }
 
   const passwordHash = await bcrypt.hash(password, 12)
-  await prisma.user.create({
-    data: { name, email, passwordHash, phone },
-  })
+
+  // A phone matching a bulk-imported BoostApp customer (pre-created, no
+  // credentials yet - see src/lib/import-boost-customers.ts) claims that
+  // row instead of creating a duplicate
+  const existingByPhone = await prisma.user.findFirst({ where: { phone } })
+  if (existingByPhone) {
+    if (existingByPhone.passwordHash) {
+      return { error: 'מספר הטלפון הזה כבר רשום במערכת. נסי להתחבר.' }
+    }
+    await prisma.user.update({
+      where: { id: existingByPhone.id },
+      data: { name, email, passwordHash },
+    })
+  } else {
+    await prisma.user.create({
+      data: { name, email, passwordHash, phone },
+    })
+  }
 
   redirect('/login?registered=1')
 }
