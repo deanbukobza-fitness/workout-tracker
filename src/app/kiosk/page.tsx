@@ -1,0 +1,39 @@
+import { getSession } from '@/lib/session'
+import { redirect } from 'next/navigation'
+import { getLiveClasses, type BoostClass } from '@/lib/boostapp'
+import AthletePicker from './AthletePicker'
+
+export default async function KioskPage() {
+  const session = await getSession()
+  if (!session) redirect('/login')
+  if (session.user.role !== 'KIOSK' && session.user.role !== 'ADMIN') redirect('/dashboard')
+
+  let liveClasses: BoostClass[] = []
+  try {
+    liveClasses = await getLiveClasses()
+  } catch {
+    // BoostApp not configured or temporarily unreachable - the kiosk still
+    // works for logging, just without the "current class" label
+  }
+
+  return (
+    <div className="min-h-screen bg-background p-6">
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="text-center space-y-1">
+          <h1 className="text-3xl font-bold">💪 קיוסק הסטודיו</h1>
+          {liveClasses.length > 0 ? (
+            <p className="text-muted-foreground">
+              מתקיים עכשיו:{' '}
+              {liveClasses.map((c) => `${c.name} (${c.startTime}–${c.endTime})`).join(', ')}
+            </p>
+          ) : (
+            <p className="text-muted-foreground">אין שיעור כוח פעיל כרגע</p>
+          )}
+          <p className="text-sm text-muted-foreground">בחרי את השם שלך כדי להתחיל להזין אימון</p>
+        </div>
+
+        <AthletePicker />
+      </div>
+    </div>
+  )
+}

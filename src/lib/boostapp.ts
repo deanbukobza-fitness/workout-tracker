@@ -92,6 +92,59 @@ export async function listActiveRecurringCustomerIds(): Promise<Set<number>> {
   return ids
 }
 
+export interface BoostClass {
+  id: number
+  name: string
+  startTime: string
+  endTime: string
+  coach?: { id: number; name: string } | null
+  remainingSpots?: number
+}
+
+// "Now" in the studio's own timezone, as a {date, time} pair matching the
+// YYYY-MM-DD / HH:mm shapes /api/classes uses - BoostApp documents all its
+// class dates/times as Asia/Jerusalem regardless of where this runs.
+function jerusalemNow(): { date: string; time: string } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Jerusalem',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date())
+  const map: Record<string, string> = {}
+  for (const p of parts) map[p.type] = p.value
+  const hour = map.hour === '24' ? '00' : map.hour
+  return { date: `${map.year}-${map.month}-${map.day}`, time: `${hour}:${map.minute}` }
+}
+
+// The studio's class(es) happening right now, filtered to whichever ones
+// count as strength training - there's no documented serviceId catalogue
+// to filter on reliably, so this matches BOOSTAPP_STRENGTH_CLASS_NAMES
+// (comma-separated substrings) against the free-text class name instead.
+// Label/context only - /api/classes carries no attendee/roster data.
+export async function getLiveClasses(): Promise<BoostClass[]> {
+  const { date, time } = jerusalemNow()
+
+  const data = await boostFetch<{ days: { classes: { class: BoostClass }[] }[] }>(
+    `/api/classes?from=${date}&to=${date}`
+  )
+  const allClasses = data.days.flatMap((d) => d.classes.map((c) => c.class))
+
+  const strengthNames = (process.env.BOOSTAPP_STRENGTH_CLASS_NAMES || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+
+  return allClasses.filter((c) => {
+    const isLive = c.startTime <= time && time <= c.endTime
+    const isStrength = strengthNames.length === 0 || strengthNames.some((n) => c.name.includes(n))
+    return isLive && isStrength
+  })
+}
+
 // Every active customer's id/name/phone, business-wide - paginated at
 // 300/page (the fixed page size on this endpoint).
 export async function listActiveCustomers(): Promise<

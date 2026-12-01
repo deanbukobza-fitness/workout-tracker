@@ -7,6 +7,7 @@ const navItems = [
   { href: '/admin/exercises', label: 'תרגילים' },
   { href: '/admin/key-exercises', label: 'תרגילי מפתח' },
   { href: '/admin/athletes', label: 'מתאמנות' },
+  { href: '/admin/kiosks', label: 'קיוסקים' },
 ]
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

@@ -28,6 +28,7 @@ interface Props {
   ageYears: number | null
   initialSets: SetData[]
   initialEstimated1RM: number
+  finishHref?: string
 }
 
 export default function KeyExerciseLogger({
@@ -39,6 +40,7 @@ export default function KeyExerciseLogger({
   ageYears,
   initialSets,
   initialEstimated1RM,
+  finishHref = '/dashboard',
 }: Props) {
   const router = useRouter()
   const [sets, setSets] = useState<SetData[]>(initialSets)
@@ -119,7 +121,7 @@ export default function KeyExerciseLogger({
         )}
 
         <Button
-          onClick={() => router.push('/dashboard')}
+          onClick={() => router.push(finishHref)}
           className="w-full h-12 text-base font-bold bg-pink-600 hover:bg-pink-700 text-white"
         >
           סיימתי

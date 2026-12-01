@@ -9,7 +9,7 @@ export async function GET() {
   }
 
   const athletes = await prisma.user.findMany({
-    where: { role: 'ATHLETE' },
+    where: { role: 'ATHLETE', isActive: true },
     select: { id: true, name: true },
     orderBy: { name: 'asc' },
   })
