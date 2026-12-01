@@ -4,20 +4,14 @@ import type { BenchmarkData, LevelDistributionEntry } from '@/lib/level-utils'
 import { getEncouragementMessage } from '@/lib/level-utils'
 import { useMemo } from 'react'
 
+// One brand hue, light to dark, so the scale reads as progression rather
+// than five unrelated colours
 const levelColors: Record<number, string> = {
-  1: 'bg-slate-400',
-  2: 'bg-blue-400',
-  3: 'bg-green-500',
-  4: 'bg-amber-500',
-  5: 'bg-pink-600',
-}
-
-const levelTextColors: Record<number, string> = {
-  1: 'text-slate-600',
-  2: 'text-blue-600',
-  3: 'text-green-700',
-  4: 'text-amber-600',
-  5: 'text-pink-700',
+  1: 'bg-level-1',
+  2: 'bg-level-2',
+  3: 'bg-level-3',
+  4: 'bg-level-4',
+  5: 'bg-level-5',
 }
 
 interface Props {
@@ -42,8 +36,8 @@ export default function LevelIndicator({
   const myPercentage = myDistEntry?.percentage ?? 0
 
   return (
-    <div className="rounded-xl border border-border p-5 space-y-4 bg-card">
-      <h3 className="font-bold text-lg">הרמה שלך</h3>
+    <div className="rounded-2xl border border-border p-5 space-y-5 bg-card">
+      <h3 className="font-semibold">הרמה שלך</h3>
 
       {myBest1RM === 0 ? (
         <p className="text-muted-foreground text-sm">
@@ -53,16 +47,12 @@ export default function LevelIndicator({
         <>
           {/* Level badge */}
           <div className="flex items-center gap-3">
-            <div
-              className={`rounded-full px-4 py-1.5 font-bold text-white text-sm ${
-                levelColors[myLevel?.levelOrder ?? 1]
-              }`}
-            >
+            <div className="rounded-full bg-primary px-4 py-1.5 font-medium text-primary-foreground text-sm">
               {myLevel?.label ?? 'טרם הוקצתה'}
             </div>
             <div className="text-sm text-muted-foreground">
               1RM משוערת:{' '}
-              <span className="font-semibold text-foreground">{myBest1RM.toFixed(1)} ק״ג</span>
+              <span className="font-semibold text-foreground tabular-nums">{myBest1RM.toFixed(1)} ק״ג</span>
             </div>
           </div>
 
@@ -71,24 +61,24 @@ export default function LevelIndicator({
             <p className="text-xs text-muted-foreground mb-2">
               התפלגות רמות בסטודיו ({totalStudioAthletes} מתאמנות)
             </p>
-            <div className="flex h-4 rounded-full overflow-hidden gap-0.5">
+            <div className="flex h-2.5 rounded-full overflow-hidden gap-0.5">
               {distribution.map((d) => (
                 <div
                   key={d.label}
                   className={`${levelColors[d.levelOrder]} transition-all ${
-                    d.label === myLevel?.label ? 'ring-2 ring-white ring-offset-1' : 'opacity-60'
+                    d.label === myLevel?.label ? '' : 'opacity-50'
                   }`}
                   style={{ width: `${Math.max(d.percentage, d.count > 0 ? 5 : 0)}%` }}
                   title={`${d.label}: ${d.percentage}%`}
                 />
               ))}
             </div>
-            <div className="flex justify-between mt-1">
+            <div className="flex justify-between mt-2">
               {distribution.map((d) => (
                 <div key={d.label} className="text-center" style={{ flex: 1 }}>
                   <div
-                    className={`text-xs font-medium ${levelTextColors[d.levelOrder]} ${
-                      d.label === myLevel?.label ? 'font-bold' : ''
+                    className={`text-xs ${
+                      d.label === myLevel?.label ? 'font-semibold text-primary' : 'text-muted-foreground'
                     }`}
                   >
                     {d.label}
@@ -101,12 +91,8 @@ export default function LevelIndicator({
 
           {/* Peer comparison */}
           {myLevel && (
-            <div
-              className={`rounded-lg p-3 text-center ${
-                levelColors[myLevel.levelOrder]
-              } bg-opacity-10 border border-current border-opacity-20`}
-            >
-              <p className={`text-sm font-semibold ${levelTextColors[myLevel.levelOrder]}`}>
+            <div className="rounded-xl bg-secondary p-4 text-center">
+              <p className="text-sm font-medium text-secondary-foreground">
                 את בין {myPercentage}% מחברות הסטודיו ברמה זו
               </p>
               <p className="text-sm mt-1 text-muted-foreground">{encouragement}</p>

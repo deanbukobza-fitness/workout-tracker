@@ -8,7 +8,7 @@ export default async function AthleteLayout({ children }: { children: React.Reac
 
   return (
     <div className="flex flex-col min-h-screen">
-      <main className="flex-1 overflow-auto pb-16">{children}</main>
+      <main className="flex-1 overflow-auto pb-24">{children}</main>
       <MobileNav />
     </div>
   )

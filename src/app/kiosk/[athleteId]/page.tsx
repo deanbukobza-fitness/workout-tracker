@@ -22,7 +22,7 @@ export default async function KioskAthletePage({ params }: Params) {
   const keyExercises = await getTodaysKeyExercises()
 
   return (
-    <div className="max-w-xl mx-auto p-4">
+    <div className="min-h-screen bg-background"><div className="max-w-xl mx-auto px-5 py-8">
       <Link
         href="/kiosk"
         className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6"
@@ -31,7 +31,7 @@ export default async function KioskAthletePage({ params }: Params) {
         חזרה לבחירת מתאמנת
       </Link>
 
-      <h1 className="text-2xl font-bold text-center mb-2">היי {athlete.name}!</h1>
+      <h1 className="text-2xl font-semibold text-center mb-2">היי {athlete.name}!</h1>
       <p className="text-center text-muted-foreground mb-8">איזה תרגיל מתחילות?</p>
 
       {keyExercises.length === 0 ? (
@@ -42,14 +42,14 @@ export default async function KioskAthletePage({ params }: Params) {
             <Link
               key={slot}
               href={`/kiosk/${athlete.id}/${exercise.id}`}
-              className="flex flex-col items-center justify-center rounded-2xl border-2 border-pink-200 bg-pink-50 hover:bg-pink-100 transition-colors py-10 px-4 shadow-sm"
+              className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card hover:bg-secondary transition-colors py-10 px-4"
             >
-              <span className="text-sm text-pink-400 font-medium mb-1">תרגיל {slot}</span>
-              <span className="text-2xl font-bold text-center">{exercise.name}</span>
+              <span className="text-xs tracking-wide text-muted-foreground mb-2">תרגיל {slot}</span>
+              <span className="text-xl font-semibold text-center">{exercise.name}</span>
             </Link>
           ))}
         </div>
       )}
-    </div>
+    </div></div>
   )
 }

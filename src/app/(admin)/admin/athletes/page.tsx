@@ -63,7 +63,7 @@ export default async function AdminAthletesPage({
           href="/admin/athletes"
           className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${
             !showHidden
-              ? 'border-pink-600 text-pink-600'
+              ? 'border-primary text-primary'
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
@@ -73,7 +73,7 @@ export default async function AdminAthletesPage({
           href="/admin/athletes?status=hidden"
           className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${
             showHidden
-              ? 'border-pink-600 text-pink-600'
+              ? 'border-primary text-primary'
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
@@ -105,23 +105,23 @@ export default async function AdminAthletesPage({
               let subscriptionBadge
               if (!a.phone) {
                 subscriptionBadge = (
-                  <Badge className="bg-gray-100 text-gray-600 border-gray-200">אין טלפון</Badge>
+                  <Badge className="bg-muted text-muted-foreground border-transparent">אין טלפון</Badge>
                 )
               } else if (!a.boostSubscriptionCheckedAt) {
                 subscriptionBadge = (
-                  <Badge className="bg-gray-100 text-gray-600 border-gray-200">טרם נבדק</Badge>
+                  <Badge className="bg-muted text-muted-foreground border-transparent">טרם נבדק</Badge>
                 )
               } else if (!a.boostCustomerId) {
                 subscriptionBadge = (
-                  <Badge className="bg-amber-100 text-amber-700 border-amber-200">לא נמצאה ב-Boost</Badge>
+                  <Badge className="bg-warning-soft text-warning border-transparent">לא נמצאה ב-Boost</Badge>
                 )
               } else if (a.boostSubscriptionActive) {
                 subscriptionBadge = (
-                  <Badge className="bg-green-100 text-green-700 border-green-200">מנוי פעיל</Badge>
+                  <Badge className="bg-success-soft text-success border-transparent">מנוי פעיל</Badge>
                 )
               } else {
                 subscriptionBadge = (
-                  <Badge className="bg-red-100 text-red-700 border-red-200">אין מנוי פעיל</Badge>
+                  <Badge className="bg-destructive-soft text-destructive border-transparent">אין מנוי פעיל</Badge>
                 )
               }
 
@@ -132,7 +132,7 @@ export default async function AdminAthletesPage({
                     {a.passwordHash ? (
                       a.email
                     ) : (
-                      <Badge className="bg-purple-100 text-purple-700 border-purple-200">
+                      <Badge className="bg-secondary text-secondary-foreground border-transparent">
                         ממתינה להשלמת הרשמה
                       </Badge>
                     )}
@@ -143,13 +143,13 @@ export default async function AdminAthletesPage({
                   </td>
                   <td className="p-3 text-center">
                     {activityStatus === 'active' && (
-                      <Badge className="bg-green-100 text-green-700 border-green-200">פעילה</Badge>
+                      <Badge className="bg-success-soft text-success border-transparent">פעילה</Badge>
                     )}
                     {activityStatus === 'inactive' && (
-                      <Badge className="bg-red-100 text-red-700 border-red-200">לא פעילה</Badge>
+                      <Badge className="bg-destructive-soft text-destructive border-transparent">לא פעילה</Badge>
                     )}
                     {activityStatus === 'new' && (
-                      <Badge className="bg-blue-100 text-blue-700 border-blue-200">חדשה</Badge>
+                      <Badge className="bg-secondary text-secondary-foreground border-transparent">חדשה</Badge>
                     )}
                   </td>
                   <td className="p-3 text-center">{subscriptionBadge}</td>

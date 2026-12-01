@@ -70,7 +70,7 @@ export default async function ExerciseProgressPage({ params }: Params) {
   }))
 
   return (
-    <div className="p-4 space-y-5 max-w-xl mx-auto">
+    <div className="px-5 pt-6 pb-6 space-y-6 max-w-xl mx-auto">
       <Link
         href="/progress"
         className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground pt-2"
@@ -79,7 +79,7 @@ export default async function ExerciseProgressPage({ params }: Params) {
         חזרה
       </Link>
 
-      <h1 className="text-2xl font-bold">{exercise.name}</h1>
+      <h1 className="text-2xl font-semibold">{exercise.name}</h1>
 
       {/* Level indicator */}
       <LevelIndicator
@@ -90,15 +90,15 @@ export default async function ExerciseProgressPage({ params }: Params) {
       />
 
       {/* Charts */}
-      <div className="rounded-xl border border-border p-4 bg-card">
-        <h3 className="font-bold text-lg mb-4">גרף התקדמות</h3>
+      <div className="rounded-2xl border border-border p-5 bg-card">
+        <h3 className="font-semibold mb-4">גרף התקדמות</h3>
         <ProgressCharts sessions={sessionData} />
       </div>
 
       {/* Link to log this exercise */}
       <Link
         href={`/log/${exerciseId}`}
-        className="block w-full text-center rounded-lg bg-pink-600 hover:bg-pink-700 text-white py-3 font-bold transition-colors"
+        className="block w-full text-center rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground py-3.5 font-medium transition-colors"
       >
         אמני עכשיו
       </Link>

@@ -16,11 +16,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!session || session.user.role !== 'ADMIN') redirect('/dashboard')
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-background">
       {/* Top bar */}
       <header className="border-b border-border bg-card px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-6">
-          <span className="font-bold text-pink-600 text-lg">💪 ניהול סטודיו</span>
+          <span className="text-lg font-light tracking-[0.2em] text-primary">REVIVE</span>
           <nav className="hidden md:flex items-center gap-1">
             {navItems.map(({ href, label }) => (
               <Link

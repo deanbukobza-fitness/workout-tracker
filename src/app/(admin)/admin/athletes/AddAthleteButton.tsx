@@ -85,7 +85,7 @@ export default function AddAthleteButton() {
                 <DialogTitle>הוספת מתאמנת חדשה</DialogTitle>
                 <DialogDescription>ייווצר חשבון עם סיסמה אקראית שתוכלי למסור לה.</DialogDescription>
               </DialogHeader>
-              {error && <p className="text-sm text-red-600">{error}</p>}
+              {error && <p className="text-sm text-destructive">{error}</p>}
               <div className="space-y-3">
                 <div className="space-y-1">
                   <Label htmlFor="new-name">שם מלא</Label>

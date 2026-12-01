@@ -11,6 +11,13 @@ import {
   Legend,
 } from 'recharts'
 import { formatDate } from '@/lib/date-utils'
+import { BarChart2 } from 'lucide-react'
+
+const PRIMARY = '#835f53'
+const SECONDARY = '#95786e'
+const PR_COLOR = '#b08d57'
+const GRID = '#e6dcd5'
+const AXIS = { fontSize: 10, fill: '#7a6a63' }
 
 interface Session {
   id: string
@@ -35,8 +42,8 @@ export default function ProgressCharts({ sessions }: Props) {
   if (data.length === 0) {
     return (
       <div className="text-center text-muted-foreground py-12">
-        <div className="text-4xl mb-3">📊</div>
-        <p>עוד אין נתונים. בצעי אימון ראשון כדי לראות את הגרף!</p>
+        <BarChart2 size={28} strokeWidth={1.5} className="mx-auto mb-3" />
+        <p className="text-sm">עוד אין נתונים. בצעי אימון ראשון כדי לראות את הגרף</p>
       </div>
     )
   }
@@ -46,10 +53,7 @@ export default function ProgressCharts({ sessions }: Props) {
     if (!payload?.pr) return null
     return (
       <g>
-        <circle cx={cx} cy={cy} r={6} fill="#f59e0b" stroke="white" strokeWidth={2} />
-        <text x={(cx ?? 0) + 8} y={(cy ?? 0) - 8} fill="#f59e0b" fontSize={12}>
-          🏆
-        </text>
+        <circle cx={cx} cy={cy} r={5} fill={PR_COLOR} stroke="#fffdfb" strokeWidth={2} />
       </g>
     )
   }
@@ -57,12 +61,12 @@ export default function ProgressCharts({ sessions }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="font-semibold mb-3 text-sm text-muted-foreground">נפח אימון (ק״ג)</h3>
+        <h3 className="mb-3 text-xs text-muted-foreground">נפח אימון (ק״ג)</h3>
         <ResponsiveContainer width="100%" height={200}>
           <LineChart data={data} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-            <XAxis dataKey="date" tick={{ fontSize: 10 }} />
-            <YAxis tick={{ fontSize: 10 }} />
+            <CartesianGrid vertical={false} stroke={GRID} />
+            <XAxis dataKey="date" tick={AXIS} axisLine={false} tickLine={false} />
+            <YAxis tick={AXIS} axisLine={false} tickLine={false} />
             <Tooltip
               formatter={(v: unknown) => [`${v} ק״ג`, 'נפח'] as [string, string]}
               labelFormatter={(l) => `תאריך: ${l}`}
@@ -70,22 +74,22 @@ export default function ProgressCharts({ sessions }: Props) {
             <Line
               type="monotone"
               dataKey="volume"
-              stroke="#ec4899"
+              stroke={PRIMARY}
               strokeWidth={2}
               dot={<CustomDot />}
-              activeDot={{ r: 5 }}
+              activeDot={{ r: 4 }}
             />
           </LineChart>
         </ResponsiveContainer>
       </div>
 
       <div>
-        <h3 className="font-semibold mb-3 text-sm text-muted-foreground">1RM משוערת (ק״ג)</h3>
+        <h3 className="mb-3 text-xs text-muted-foreground">1RM משוערת (ק״ג)</h3>
         <ResponsiveContainer width="100%" height={200}>
           <LineChart data={data} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-            <XAxis dataKey="date" tick={{ fontSize: 10 }} />
-            <YAxis tick={{ fontSize: 10 }} />
+            <CartesianGrid vertical={false} stroke={GRID} />
+            <XAxis dataKey="date" tick={AXIS} axisLine={false} tickLine={false} />
+            <YAxis tick={AXIS} axisLine={false} tickLine={false} />
             <Tooltip
               formatter={(v: unknown) => [`${v} ק״ג`, '1RM משוערת'] as [string, string]}
               labelFormatter={(l) => `תאריך: ${l}`}
@@ -93,10 +97,10 @@ export default function ProgressCharts({ sessions }: Props) {
             <Line
               type="monotone"
               dataKey="oneRM"
-              stroke="#8b5cf6"
+              stroke={SECONDARY}
               strokeWidth={2}
-              dot={{ r: 3 }}
-              activeDot={{ r: 5 }}
+              dot={{ r: 2.5, fill: SECONDARY, strokeWidth: 0 }}
+              activeDot={{ r: 4 }}
             />
           </LineChart>
         </ResponsiveContainer>

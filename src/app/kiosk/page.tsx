@@ -17,10 +17,10 @@ export default async function KioskPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background p-6">
+    <div className="min-h-screen bg-background px-6 py-10">
       <div className="max-w-3xl mx-auto space-y-6">
-        <div className="text-center space-y-1">
-          <h1 className="text-3xl font-bold">💪 קיוסק הסטודיו</h1>
+        <div className="text-center space-y-2">
+          <div className="text-3xl font-light tracking-[0.25em] text-primary">REVIVE</div>
           {liveClasses.length > 0 ? (
             <p className="text-muted-foreground">
               מתקיים עכשיו:{' '}

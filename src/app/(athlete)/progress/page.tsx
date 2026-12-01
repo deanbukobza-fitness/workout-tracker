@@ -23,19 +23,19 @@ export default async function ProgressPage() {
   const exerciseMap = Object.fromEntries(exercises.map((e) => [e.id, e]))
 
   return (
-    <div className="p-4 space-y-4 max-w-xl mx-auto">
-      <h1 className="text-2xl font-bold pt-2">התקדמות שלי</h1>
+    <div className="px-5 pt-8 pb-6 space-y-6 max-w-xl mx-auto">
+      <h1 className="text-2xl font-semibold">התקדמות שלי</h1>
 
       {logged.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
-          <BarChart2 size={40} className="mx-auto mb-3 opacity-30" />
+          <BarChart2 size={28} strokeWidth={1.5} className="mx-auto mb-3" />
           <p>עוד לא הזנת אימונים.</p>
           <Link href="/log" className="mt-2 inline-block text-sm text-primary hover:underline">
             התחלי אימון ראשון
           </Link>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
           {logged.map((l) => {
             const ex = exerciseMap[l.exerciseId]
             if (!ex) return null
@@ -43,17 +43,17 @@ export default async function ProgressPage() {
               <Link
                 key={l.exerciseId}
                 href={`/progress/${l.exerciseId}`}
-                className="block rounded-lg border border-border bg-card p-4 hover:bg-muted transition-colors"
+                className="block px-4 py-4 hover:bg-secondary transition-colors"
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-semibold">{ex.name}</div>
+                    <div className="font-medium">{ex.name}</div>
                     <div className="text-xs text-muted-foreground mt-0.5">
                       {l._count.id} אימונים
                     </div>
                   </div>
                   <div className="text-left">
-                    <div className="text-sm font-medium">
+                    <div className="text-sm font-medium tabular-nums">
                       {(l._max.estimated1RM ?? 0).toFixed(1)} ק״ג 1RM
                     </div>
                     <div className="text-xs text-muted-foreground">הטוב ביותר</div>

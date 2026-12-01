@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import ConfettiCannon from '@/components/shared/ConfettiCannon'
 import YouTubeEmbed from '@/components/shared/YouTubeEmbed'
-import { ChevronDown, ChevronUp, Flame, Plus, Minus, CheckCircle } from 'lucide-react'
+import { ChevronDown, ChevronUp, Flame, Plus, Minus, CheckCircle, Trophy } from 'lucide-react'
 
 interface SetData {
   setNumber: number
@@ -83,14 +83,14 @@ export default function SetLogger({ sessionId, exerciseName, youtubeUrl }: Props
       <ConfettiCannon fire={firePR} />
 
       <div className="p-4 space-y-4">
-        <h1 className="text-2xl font-bold">{exerciseName}</h1>
+        <h1 className="text-2xl font-semibold">{exerciseName}</h1>
 
         {/* PR Banner — shown after finishing */}
         {firePR && (
-          <div className="rounded-xl bg-gradient-to-r from-amber-400 to-pink-500 p-4 text-white text-center animate-bounce">
-            <div className="text-3xl">🏆</div>
-            <div className="font-bold text-lg">שיא אישי חדש!</div>
-            <div className="text-sm opacity-90">נפח אימון: {totalVolume.toFixed(0)} ק״ג</div>
+          <div className="rounded-2xl border border-pr/40 bg-pr-soft p-5 text-center">
+            <Trophy size={22} strokeWidth={1.75} className="mx-auto mb-2 text-pr" />
+            <div className="font-semibold text-pr-foreground">שיא אישי חדש</div>
+            <div className="text-sm text-muted-foreground mt-1">נפח אימון: {totalVolume.toFixed(0)} ק״ג</div>
           </div>
         )}
 
@@ -155,7 +155,7 @@ export default function SetLogger({ sessionId, exerciseName, youtubeUrl }: Props
       </div>
 
       {/* Fixed input panel */}
-      <div className="fixed bottom-16 right-0 left-0 bg-background border-t border-border p-4 shadow-lg">
+      <div className="fixed bottom-16 right-0 left-0 bg-card border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className="flex gap-4 items-end">
           {/* Weight */}
           <div className="flex-1">
@@ -225,7 +225,7 @@ export default function SetLogger({ sessionId, exerciseName, youtubeUrl }: Props
           <Button
             onClick={addSet}
             disabled={loading}
-            className="flex-1 h-12 text-base font-bold bg-pink-600 hover:bg-pink-700 text-white"
+            className="flex-1 h-12 text-base"
           >
             {loading ? 'שומרת...' : <><Plus size={18} className="ms-1" />סט {sets.length + 1}</>}
           </Button>
@@ -233,7 +233,8 @@ export default function SetLogger({ sessionId, exerciseName, youtubeUrl }: Props
             <Button
               onClick={finishWorkout}
               disabled={loading}
-              className="flex-1 h-12 text-base font-bold bg-green-600 hover:bg-green-700 text-white"
+              variant="outline"
+              className="flex-1 h-12 text-base"
             >
               <CheckCircle size={18} className="ms-1" />
               סיום אימון

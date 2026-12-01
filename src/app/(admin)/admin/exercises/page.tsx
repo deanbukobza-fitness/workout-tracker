@@ -33,7 +33,7 @@ export default async function AdminExercisesPage({
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">תרגילים</h1>
         <Link href="/admin/exercises/new">
-          <Button className="bg-pink-600 hover:bg-pink-700">
+          <Button>
             <Plus size={16} className="ms-1" />
             תרגיל חדש
           </Button>
@@ -48,7 +48,7 @@ export default async function AdminExercisesPage({
           href="/admin/exercises"
           className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${
             !showHidden
-              ? 'border-pink-600 text-pink-600'
+              ? 'border-primary text-primary'
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
@@ -58,7 +58,7 @@ export default async function AdminExercisesPage({
           href="/admin/exercises?status=hidden"
           className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${
             showHidden
-              ? 'border-pink-600 text-pink-600'
+              ? 'border-primary text-primary'
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
@@ -74,7 +74,7 @@ export default async function AdminExercisesPage({
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="font-semibold">{ex.name}</h3>
                   {ex.youtubeUrl && (
-                    <span className="text-xs text-red-500 font-medium">▶ YouTube</span>
+                    <span className="text-xs text-muted-foreground">YouTube</span>
                   )}
                 </div>
                 {ex.notes && (

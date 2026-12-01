@@ -88,7 +88,7 @@ export default function ExerciseForm({ initialData }: Props) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
       {error && (
-        <div className="rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-800">
+        <div className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive">
           {error}
         </div>
       )}
@@ -160,7 +160,7 @@ export default function ExerciseForm({ initialData }: Props) {
       </div>
 
       <div className="flex gap-3">
-        <Button type="submit" disabled={loading} className="bg-pink-600 hover:bg-pink-700">
+        <Button type="submit" disabled={loading}>
           {loading ? 'שומרת...' : isEdit ? 'עדכני תרגיל' : 'הוסיפי תרגיל'}
         </Button>
         <Button type="button" variant="outline" onClick={() => router.back()}>

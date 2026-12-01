@@ -8,7 +8,7 @@ import ConfettiCannon from '@/components/shared/ConfettiCannon'
 import YouTubeEmbed from '@/components/shared/YouTubeEmbed'
 import { assignLevel, getEncouragementMessage, type BenchmarkData } from '@/lib/level-utils'
 import { getSetEncouragement } from '@/lib/encouragement'
-import { ChevronDown, ChevronUp, Plus, Minus, Trophy } from 'lucide-react'
+import { ChevronDown, ChevronUp, Plus, Minus, Trophy, Check } from 'lucide-react'
 
 const TOTAL_SETS = 3
 
@@ -92,38 +92,40 @@ export default function KeyExerciseLogger({
 
   if (finished) {
     return (
-      <div className="max-w-xl mx-auto p-4 space-y-5 text-center">
+      <div className="max-w-xl mx-auto px-5 pt-10 pb-6 space-y-5 text-center">
         <ConfettiCannon fire={isRepMaxPR} />
 
-        <h1 className="text-2xl font-bold">{exerciseName}</h1>
-        <p className="text-muted-foreground">סיימת את 3 הסטים! 🎉</p>
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-primary">
+          <Check size={26} strokeWidth={2} />
+        </div>
+        <div>
+          <h1 className="text-2xl font-semibold">{exerciseName}</h1>
+          <p className="text-muted-foreground mt-1">סיימת את 3 הסטים</p>
+        </div>
 
         {isRepMaxPR && (
-          <div className="rounded-xl bg-gradient-to-r from-amber-400 to-pink-500 p-4 text-white animate-bounce">
-            <div className="text-3xl">🎉</div>
-            <div className="font-bold text-lg">איזה כיף! שיא אישי חדש!</div>
+          <div className="rounded-2xl border border-pr/40 bg-pr-soft p-5">
+            <Trophy size={22} strokeWidth={1.75} className="mx-auto mb-2 text-pr" />
+            <div className="font-semibold text-pr-foreground">שיא אישי חדש</div>
           </div>
         )}
 
         {isVolumePR && (
-          <div className="rounded-lg bg-muted p-3 text-sm flex items-center justify-center gap-2">
-            <Trophy size={16} className="text-amber-500" />
+          <div className="rounded-xl bg-secondary p-3 text-sm text-secondary-foreground flex items-center justify-center gap-2">
+            <Trophy size={15} className="text-pr" />
             גם נפח האימון הכי גבוה שלך בתרגיל הזה
           </div>
         )}
 
         {level && (
-          <div className="rounded-xl border border-border p-4">
-            <div className="text-sm text-muted-foreground mb-1">הרמה שלך בתרגיל הזה</div>
-            <div className="text-xl font-bold text-pink-600">{level.label}</div>
+          <div className="rounded-2xl border border-border bg-card p-5">
+            <div className="text-xs text-muted-foreground mb-1.5">הרמה שלך בתרגיל הזה</div>
+            <div className="text-xl font-semibold text-primary">{level.label}</div>
             <p className="text-sm text-muted-foreground mt-2">{getEncouragementMessage(level.label)}</p>
           </div>
         )}
 
-        <Button
-          onClick={() => router.push(finishHref)}
-          className="w-full h-12 text-base font-bold bg-pink-600 hover:bg-pink-700 text-white"
-        >
+        <Button size="lg" onClick={() => router.push(finishHref)} className="w-full">
           סיימתי
         </Button>
       </div>
@@ -131,11 +133,23 @@ export default function KeyExerciseLogger({
   }
 
   return (
-    <div className="max-w-xl mx-auto p-4 space-y-5">
-      <h1 className="text-2xl font-bold text-center">{exerciseName}</h1>
-      <p className="text-center text-muted-foreground">
-        סט {sets.length + 1} מתוך {TOTAL_SETS}
-      </p>
+    <div className="max-w-xl mx-auto px-5 pt-8 pb-6 space-y-6">
+      <div className="text-center">
+        <h1 className="text-2xl font-semibold">{exerciseName}</h1>
+        <div className="mt-4 flex items-center justify-center gap-2">
+          {Array.from({ length: TOTAL_SETS }, (_, i) => (
+            <span
+              key={i}
+              className={`h-1.5 w-10 rounded-full transition-colors ${
+                i < sets.length ? 'bg-primary' : i === sets.length ? 'bg-primary/40' : 'bg-border'
+              }`}
+            />
+          ))}
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          סט {sets.length + 1} מתוך {TOTAL_SETS}
+        </p>
+      </div>
 
       {youtubeUrl && (
         <div>
@@ -151,7 +165,7 @@ export default function KeyExerciseLogger({
       )}
 
       {toast && (
-        <div className="rounded-xl bg-green-100 text-green-800 text-center font-bold py-3 animate-bounce">
+        <div className="rounded-xl bg-success-soft text-success text-center font-medium py-3 animate-in fade-in duration-300">
           {toast}
         </div>
       )}
@@ -163,7 +177,7 @@ export default function KeyExerciseLogger({
             <Button
               variant="outline"
               size="icon"
-              className="h-12 w-12 shrink-0"
+              className="h-12 w-12 shrink-0 rounded-xl"
               onClick={() => setWeight((w) => Math.max(0, Math.round((w - 2.5) * 10) / 10))}
             >
               <Minus size={16} />
@@ -172,14 +186,14 @@ export default function KeyExerciseLogger({
               type="number"
               value={weight}
               onChange={(e) => setWeight(Number(e.target.value))}
-              className="text-center text-xl font-bold h-12"
+              className="text-center text-xl font-semibold tabular-nums h-12 rounded-xl"
               min={0}
               step={2.5}
             />
             <Button
               variant="outline"
               size="icon"
-              className="h-12 w-12 shrink-0"
+              className="h-12 w-12 shrink-0 rounded-xl"
               onClick={() => setWeight((w) => Math.round((w + 2.5) * 10) / 10)}
             >
               <Plus size={16} />
@@ -193,7 +207,7 @@ export default function KeyExerciseLogger({
             <Button
               variant="outline"
               size="icon"
-              className="h-12 w-12 shrink-0"
+              className="h-12 w-12 shrink-0 rounded-xl"
               onClick={() => setReps((r) => Math.max(1, r - 1))}
             >
               <Minus size={16} />
@@ -202,13 +216,13 @@ export default function KeyExerciseLogger({
               type="number"
               value={reps}
               onChange={(e) => setReps(Number(e.target.value))}
-              className="text-center text-xl font-bold h-12"
+              className="text-center text-xl font-semibold tabular-nums h-12 rounded-xl"
               min={1}
             />
             <Button
               variant="outline"
               size="icon"
-              className="h-12 w-12 shrink-0"
+              className="h-12 w-12 shrink-0 rounded-xl"
               onClick={() => setReps((r) => r + 1)}
             >
               <Plus size={16} />
@@ -217,11 +231,7 @@ export default function KeyExerciseLogger({
         </div>
       </div>
 
-      <Button
-        onClick={saveSet}
-        disabled={loading}
-        className="w-full h-14 text-lg font-bold bg-pink-600 hover:bg-pink-700 text-white"
-      >
+      <Button size="lg" onClick={saveSet} disabled={loading} className="w-full h-14 text-base">
         {loading ? 'שומרת...' : 'שמרי סט'}
       </Button>
     </div>

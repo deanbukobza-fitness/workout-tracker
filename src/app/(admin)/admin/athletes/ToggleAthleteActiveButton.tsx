@@ -41,7 +41,7 @@ export default function ToggleAthleteActiveButton({ athleteId, athleteName, isAc
       onClick={handleToggle}
       disabled={loading}
       title={isActive ? 'הסתרת מתאמנת' : 'שחזור מתאמנת'}
-      className={isActive ? 'text-red-400 hover:text-red-600 hover:bg-red-50' : ''}
+      className={isActive ? 'text-destructive/70 hover:text-destructive hover:bg-destructive-soft' : ''}
     >
       {isActive ? <Trash2 size={14} /> : <RotateCcw size={14} />}
     </Button>

@@ -85,7 +85,7 @@ export default function AddKioskButton() {
                   ייווצר חשבון מכשיר עם סיסמה אקראית - התחברי איתו בטאבלט שיישאר בסטודיו.
                 </DialogDescription>
               </DialogHeader>
-              {error && <p className="text-sm text-red-600">{error}</p>}
+              {error && <p className="text-sm text-destructive">{error}</p>}
               <div className="space-y-3">
                 <div className="space-y-1">
                   <Label htmlFor="kiosk-name">שם המכשיר</Label>
