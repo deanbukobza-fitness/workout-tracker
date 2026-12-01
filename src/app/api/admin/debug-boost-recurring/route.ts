@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSession } from '@/lib/session'
-import { listSubscriptionsRaw, type BoostSubscriptionRaw } from '@/lib/boostapp'
+import { listSubscriptionsRaw, listRawPagesForDebug, type BoostSubscriptionRaw } from '@/lib/boostapp'
 
 // Temporary diagnostic route: reports exactly what BoostApp's
 // /api/subscriptions endpoint returns for our "active recurring" import
@@ -15,6 +15,18 @@ function breakdownBy(rows: BoostSubscriptionRaw[], key: keyof BoostSubscriptionR
     counts[v] = (counts[v] || 0) + 1
   }
   return counts
+}
+
+// /api/recurring-payments' response shape isn't documented anywhere we can
+// read, so find whichever top-level field on a page is the row array
+// instead of guessing its name.
+function findArrayField(
+  obj: Record<string, unknown>
+): { key: string; rows: Record<string, unknown>[] } | null {
+  for (const [key, value] of Object.entries(obj)) {
+    if (Array.isArray(value)) return { key, rows: value as Record<string, unknown>[] }
+  }
+  return null
 }
 
 export async function GET() {
@@ -64,8 +76,44 @@ export async function GET() {
         recurringOnlyUniqueCustomers: baselineRecurringUniqueCustomers.size,
       },
       sampleNonRecurringRowsInFilteredQuery,
+      recurringPayments: await debugRecurringPayments(),
     })
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 502 })
+  }
+}
+
+// Exploratory - GET /api/recurring-payments' real shape isn't documented,
+// so this reports whatever comes back rather than assuming field names.
+// Wrapped separately so a wrong guess here doesn't take down the rest of
+// the diagnostic (which already works via /api/subscriptions).
+async function debugRecurringPayments() {
+  try {
+    const pages = await listRawPagesForDebug('/api/recurring-payments')
+    const firstPage = pages[0] ?? {}
+    const allRows: Record<string, unknown>[] = []
+    let arrayFieldName: string | null = null
+    for (const p of pages) {
+      const found = findArrayField(p)
+      if (found) {
+        arrayFieldName = found.key
+        allRows.push(...found.rows)
+      }
+    }
+    const sampleRow = allRows[0] ?? null
+    const clientIds = allRows
+      .map((r) => r.clientId ?? r.customerId ?? r.client_id)
+      .filter((v) => v !== undefined)
+    return {
+      pagesFetched: pages.length,
+      arrayFieldName,
+      totalRows: allRows.length,
+      uniqueClientIds: new Set(clientIds).size,
+      firstPageMeta: (firstPage as { meta?: unknown }).meta ?? null,
+      sampleRowKeys: sampleRow ? Object.keys(sampleRow) : [],
+      sampleRow,
+    }
+  } catch (err) {
+    return { error: (err as Error).message }
   }
 }

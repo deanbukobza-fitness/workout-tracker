@@ -107,6 +107,29 @@ export async function listActiveRecurringCustomerIds(): Promise<Set<number>> {
   return ids
 }
 
+// Diagnostic only: fetches every page of an arbitrary BoostApp list
+// endpoint whose exact response shape isn't known/documented (e.g.
+// /api/recurring-payments), with no assumptions about field names beyond
+// the standard { meta: { totalPages } } pagination envelope - the caller
+// inspects the raw pages to discover the real shape.
+export async function listRawPagesForDebug(
+  path: string,
+  maxPages = 50
+): Promise<Record<string, unknown>[]> {
+  const pages: Record<string, unknown>[] = []
+  let page = 1
+  for (;;) {
+    const sep = path.includes('?') ? '&' : '?'
+    const data = await boostFetch<Record<string, unknown>>(`${path}${sep}limit=100&page=${page}`)
+    pages.push(data)
+    const meta = data.meta as Record<string, unknown> | undefined
+    const totalPages = typeof meta?.totalPages === 'number' ? (meta.totalPages as number) : 1
+    if (page >= totalPages || page >= maxPages) break
+    page++
+  }
+  return pages
+}
+
 // Every active customer's id/name/phone, business-wide - paginated at
 // 300/page (the fixed page size on this endpoint).
 export async function listActiveCustomers(): Promise<
