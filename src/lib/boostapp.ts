@@ -59,3 +59,48 @@ export async function hasActiveSubscription(customerId: number): Promise<boolean
   )
   return data.subscriptions.length > 0
 }
+
+interface BoostSubscription {
+  customerId: number
+  customerName: string
+}
+
+// Every customer currently holding an active recurring subscription
+// (חיוב מתחדש / הוראת קבע) - paginated at 100/page, business-wide.
+export async function listActiveRecurringCustomerIds(): Promise<Set<number>> {
+  const ids = new Set<number>()
+  let page = 1
+  for (;;) {
+    const data = await boostFetch<{
+      meta: { totalPages: number }
+      subscriptions: BoostSubscription[]
+    }>(`/api/subscriptions?status=active&type=recurring&limit=100&page=${page}`)
+    for (const s of data.subscriptions) ids.add(s.customerId)
+    if (page >= data.meta.totalPages) break
+    page++
+  }
+  return ids
+}
+
+// Every active customer's id/name/phone, business-wide - paginated at
+// 300/page (the fixed page size on this endpoint).
+export async function listActiveCustomers(): Promise<
+  Map<number, { name: string; phone: string | null }>
+> {
+  const customers = new Map<number, { name: string; phone: string | null }>()
+  let page = 1
+  for (;;) {
+    const data = await boostFetch<{ meta: { totalPages: number }; customers: BoostCustomer[] }>(
+      `/api/customers?status=active&page=${page}`
+    )
+    for (const c of data.customers) {
+      customers.set(c.clientInformation.id, {
+        name: c.clientInformation.name,
+        phone: c.clientInformation.phone,
+      })
+    }
+    if (page >= data.meta.totalPages) break
+    page++
+  }
+  return customers
+}

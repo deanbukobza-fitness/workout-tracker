@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import ResetPasswordButton from './ResetPasswordButton'
 import EditPhoneButton from './EditPhoneButton'
 import SyncBoostButton from './SyncBoostButton'
+import ImportBoostCustomersButton from './ImportBoostCustomersButton'
 
 export default async function AdminAthletesPage() {
   const now = new Date()
@@ -16,6 +17,7 @@ export default async function AdminAthletesPage() {
       name: true,
       email: true,
       phone: true,
+      passwordHash: true,
       createdAt: true,
       boostCustomerId: true,
       boostSubscriptionActive: true,
@@ -34,6 +36,7 @@ export default async function AdminAthletesPage() {
     <div className="max-w-5xl mx-auto space-y-4">
       <h1 className="text-2xl font-bold">מתאמנות ({athletes.length})</h1>
 
+      <ImportBoostCustomersButton />
       <SyncBoostButton />
 
       <div className="overflow-hidden rounded-lg border border-border">
@@ -83,7 +86,15 @@ export default async function AdminAthletesPage() {
               return (
                 <tr key={a.id} className="hover:bg-muted/50">
                   <td className="p-3 font-medium">{a.name}</td>
-                  <td className="p-3 text-muted-foreground hidden md:table-cell">{a.email}</td>
+                  <td className="p-3 text-muted-foreground hidden md:table-cell">
+                    {a.passwordHash ? (
+                      a.email
+                    ) : (
+                      <Badge className="bg-purple-100 text-purple-700 border-purple-200">
+                        ממתינה להשלמת הרשמה
+                      </Badge>
+                    )}
+                  </td>
                   <td className="p-3 text-center">{a._count.workoutSessions}</td>
                   <td className="p-3 text-muted-foreground">
                     {last ? formatDate(last) : 'ללא אימונים'}
@@ -103,7 +114,9 @@ export default async function AdminAthletesPage() {
                   <td className="p-3 text-center">
                     <div className="flex items-center justify-center gap-1">
                       <EditPhoneButton athleteId={a.id} currentPhone={a.phone} />
-                      <ResetPasswordButton athleteId={a.id} athleteName={a.name} />
+                      {a.passwordHash && (
+                        <ResetPasswordButton athleteId={a.id} athleteName={a.name} />
+                      )}
                     </div>
                   </td>
                 </tr>
