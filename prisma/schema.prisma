@@ -127,6 +127,7 @@ enum EquipmentType {
   BARBELL_SHORT
   EZ_BAR
   TRAP_BAR
+  SMITH
   DUMBBELL
   KETTLEBELL
   CABLE
