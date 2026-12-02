@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import ConfettiCannon from '@/components/shared/ConfettiCannon'
 import YouTubeEmbed from '@/components/shared/YouTubeEmbed'
+import type { PersonalBest } from '@/lib/personal-best'
 import { assignLevel, getEncouragementMessage, type BenchmarkData } from '@/lib/level-utils'
 import { getSetEncouragement } from '@/lib/encouragement'
 import { ChevronDown, ChevronUp, Plus, Minus, Trophy, Check } from 'lucide-react'
@@ -29,6 +30,7 @@ interface Props {
   initialSets: SetData[]
   initialEstimated1RM: number
   finishHref?: string
+  personalBest?: PersonalBest | null
 }
 
 export default function KeyExerciseLogger({
@@ -41,11 +43,12 @@ export default function KeyExerciseLogger({
   initialSets,
   initialEstimated1RM,
   finishHref = '/dashboard',
+  personalBest = null,
 }: Props) {
   const router = useRouter()
   const [sets, setSets] = useState<SetData[]>(initialSets)
-  const [weight, setWeight] = useState(20)
-  const [reps, setReps] = useState(10)
+  const [weight, setWeight] = useState(personalBest?.weight ?? 20)
+  const [reps, setReps] = useState(personalBest?.reps ?? 10)
   const [loading, setLoading] = useState(false)
   const [showVideo, setShowVideo] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -150,6 +153,23 @@ export default function KeyExerciseLogger({
           סט {sets.length + 1} מתוך {TOTAL_SETS}
         </p>
       </div>
+
+      {personalBest ? (
+        <div className="rounded-2xl border border-pr/40 bg-pr-soft px-5 py-4 text-center">
+          <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground mb-1">
+            <Trophy size={13} className="text-pr" />
+            השיא שלך בתרגיל הזה
+          </div>
+          <div className="text-2xl font-semibold text-pr-foreground tabular-nums">
+            {personalBest.weight} ק״ג × {personalBest.reps} חזרות
+          </div>
+          <div className="text-xs text-muted-foreground mt-1">{personalBest.date}</div>
+        </div>
+      ) : (
+        <p className="text-center text-sm text-muted-foreground">
+          פעם ראשונה בתרגיל הזה — בהצלחה!
+        </p>
+      )}
 
       {youtubeUrl && (
         <div>
