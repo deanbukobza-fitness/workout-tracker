@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import ConfettiCannon from '@/components/shared/ConfettiCannon'
@@ -9,7 +10,7 @@ import YouTubeEmbed from '@/components/shared/YouTubeEmbed'
 import type { PersonalBest } from '@/lib/personal-best'
 import { assignLevel, getEncouragementMessage, type BenchmarkData } from '@/lib/level-utils'
 import { getSetEncouragement } from '@/lib/encouragement'
-import { ChevronDown, ChevronUp, Plus, Minus, Trophy, Check } from 'lucide-react'
+import { ChevronDown, ChevronUp, ChevronRight, Plus, Minus, Trophy, Check } from 'lucide-react'
 
 const TOTAL_SETS = 3
 
@@ -31,6 +32,7 @@ interface Props {
   initialEstimated1RM: number
   finishHref?: string
   personalBest?: PersonalBest | null
+  backHref?: string
 }
 
 export default function KeyExerciseLogger({
@@ -44,6 +46,7 @@ export default function KeyExerciseLogger({
   initialEstimated1RM,
   finishHref = '/dashboard',
   personalBest = null,
+  backHref,
 }: Props) {
   const router = useRouter()
   const [sets, setSets] = useState<SetData[]>(initialSets)
@@ -137,6 +140,16 @@ export default function KeyExerciseLogger({
 
   return (
     <div className="max-w-xl mx-auto px-5 pt-8 pb-6 space-y-6">
+      {backHref && (
+        <Link
+          href={backHref}
+          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ChevronRight size={16} />
+          חזרה
+        </Link>
+      )}
+
       <div className="text-center">
         <h1 className="text-2xl font-semibold">{exerciseName}</h1>
         <div className="mt-4 flex items-center justify-center gap-2">

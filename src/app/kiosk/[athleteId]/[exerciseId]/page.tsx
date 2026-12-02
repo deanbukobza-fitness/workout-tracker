@@ -61,6 +61,7 @@ export default async function KioskExercisePage({ params }: Params) {
       }))}
       initialEstimated1RM={workoutSession.estimated1RM}
       personalBest={personalBest}
+      backHref={`/kiosk/${athleteId}`}
       finishHref="/kiosk"
     />
   )

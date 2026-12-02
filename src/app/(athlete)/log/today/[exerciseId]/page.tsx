@@ -59,6 +59,7 @@ export default async function TodayKeyExercisePage({ params }: Params) {
       }))}
       initialEstimated1RM={workoutSession.estimated1RM}
       personalBest={personalBest}
+      backHref="/log/today"
     />
   )
 }

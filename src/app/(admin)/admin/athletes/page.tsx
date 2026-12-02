@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { formatDate } from '@/lib/date-utils'
 import { Badge } from '@/components/ui/badge'
 import Link from 'next/link'
+import { Search } from 'lucide-react'
 import ResetPasswordButton from './ResetPasswordButton'
 import EditPhoneButton from './EditPhoneButton'
 import EditNameButton from './EditNameButton'
@@ -13,17 +14,36 @@ import ImportBoostCustomersButton from './ImportBoostCustomersButton'
 export default async function AdminAthletesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>
+  searchParams: Promise<{ status?: string; q?: string }>
 }) {
-  const { status } = await searchParams
+  const { status, q: rawQuery } = await searchParams
   const showHidden = status === 'hidden'
+  const q = rawQuery?.trim() ?? ''
+  const tabHref = (hidden: boolean) => {
+    const params = new URLSearchParams()
+    if (hidden) params.set('status', 'hidden')
+    if (q) params.set('q', q)
+    const qs = params.toString()
+    return qs ? `/admin/athletes?${qs}` : '/admin/athletes'
+  }
 
   const now = new Date()
   const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000)
 
   const [athletes, activeCount, hiddenCount] = await Promise.all([
     prisma.user.findMany({
-      where: { role: 'ATHLETE', isActive: !showHidden },
+      where: {
+        role: 'ATHLETE',
+        isActive: !showHidden,
+        ...(q
+          ? {
+              OR: [
+                { name: { contains: q, mode: 'insensitive' } },
+                { phone: { contains: q } },
+              ],
+            }
+          : {}),
+      },
       select: {
         id: true,
         name: true,
@@ -60,7 +80,7 @@ export default async function AdminAthletesPage({
 
       <div className="flex gap-2 border-b border-border">
         <Link
-          href="/admin/athletes"
+          href={tabHref(false)}
           className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${
             !showHidden
               ? 'border-primary text-primary'
@@ -70,7 +90,7 @@ export default async function AdminAthletesPage({
           פעילות ({activeCount})
         </Link>
         <Link
-          href="/admin/athletes?status=hidden"
+          href={tabHref(true)}
           className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${
             showHidden
               ? 'border-primary text-primary'
@@ -80,6 +100,37 @@ export default async function AdminAthletesPage({
           מוסתרות ({hiddenCount})
         </Link>
       </div>
+
+      <form action="/admin/athletes" className="flex items-center gap-2">
+        {showHidden && <input type="hidden" name="status" value="hidden" />}
+        <div className="relative flex-1 max-w-sm">
+          <Search
+            size={16}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+          />
+          <input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder="חיפוש לפי שם או טלפון..."
+            className="h-10 w-full rounded-lg border border-input bg-card pr-9 pl-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+          />
+        </div>
+        <button
+          type="submit"
+          className="h-10 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+        >
+          חיפוש
+        </button>
+        {q && (
+          <Link
+            href={showHidden ? '/admin/athletes?status=hidden' : '/admin/athletes'}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            נקה
+          </Link>
+        )}
+      </form>
 
       <div className="overflow-hidden rounded-lg border border-border">
         <table className="w-full text-sm">
@@ -173,7 +224,11 @@ export default async function AdminAthletesPage({
             {athletes.length === 0 && (
               <tr>
                 <td colSpan={7} className="p-6 text-center text-muted-foreground">
-                  {showHidden ? 'אין מתאמנות מוסתרות' : 'אין מתאמנות פעילות'}
+                  {q
+                    ? `לא נמצאו מתאמנות עבור "${q}"`
+                    : showHidden
+                      ? 'אין מתאמנות מוסתרות'
+                      : 'אין מתאמנות פעילות'}
                 </td>
               </tr>
             )}
