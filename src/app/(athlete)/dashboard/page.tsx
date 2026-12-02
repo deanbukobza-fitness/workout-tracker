@@ -76,7 +76,7 @@ export default async function DashboardPage() {
                     </span>
                   )}
                   <span className="text-sm tabular-nums text-muted-foreground">
-                    {s.totalVolume.toFixed(0)} {volumeUnit(s.exercise.equipment)}
+                    {s.totalVolume.toFixed(0)} {volumeUnit(s.exercise)}
                   </span>
                 </div>
               </div>

@@ -5,7 +5,7 @@ import BenchmarkCurveSync from '@/components/admin/BenchmarkCurveSync'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import EquipmentSelect from '../EquipmentSelect'
-import { kindOf } from '@/lib/equipment'
+import { primaryKind } from '@/lib/equipment'
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -18,7 +18,7 @@ export default async function EditExercisePage({ params }: Params) {
   })
   if (!exercise) redirect('/admin/exercises')
 
-  const weighted = kindOf(exercise.equipment) === 'WEIGHT'
+  const weighted = primaryKind(exercise) === 'WEIGHT'
 
   const [pointCount, agePointCount] = await Promise.all([
     prisma.benchmarkPoint.count({ where: { benchmark: { exerciseId: id } } }),
@@ -38,13 +38,14 @@ export default async function EditExercisePage({ params }: Params) {
       <div className="rounded-lg border border-border bg-card p-4 space-y-2">
         <div className="text-sm font-medium">סוג הציוד</div>
         <EquipmentSelect
-          key={`${exercise.equipment}-${exercise.bandAssists}`}
+          key={`${exercise.equipment.join()}-${exercise.bandAssists}-${exercise.compareByTotal}`}
           exerciseId={exercise.id}
           equipment={exercise.equipment}
           bandAssists={exercise.bandAssists}
+          compareByTotal={exercise.compareByTotal}
         />
         <p className="text-xs text-muted-foreground">
-          קובע איך מזינים סט בתרגיל הזה: משקל לפי הציוד, רק חזרות, או צבע גומייה.
+          אפשר לבחור כמה. המתאמנת בוחרת בכל פעם עם מה ביצעה, ומה שבחרה בפעם הקודמת כבר מסומן. הציוד הראשון שנבחר הוא ברירת המחדל.
         </p>
       </div>
       {/* Levels are kg thresholds - meaningless for reps or bands */}

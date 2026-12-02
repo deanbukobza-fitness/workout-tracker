@@ -3,20 +3,60 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Check, Minus, Plus } from 'lucide-react'
+import type { ExerciseHistory, PersonalBest } from '@/lib/personal-best'
 import {
   BANDS,
+  defaultWeight,
+  equipmentKey,
+  equipmentShortLabel,
   kindOf,
   nextWeight,
+  NO_BAND,
   normalizeBands,
   prevWeight,
+  recordGroup,
   snapWeight,
   weightFieldLabel,
   type Equipment,
+  type ExerciseEquipment,
   type SetPerformance,
 } from '@/lib/equipment'
 
-interface Props {
+// Where a set starts when she picks an equipment: her best set with it, so
+// most days she only confirms or nudges it
+export function entryFor(
+  exercise: ExerciseEquipment,
+  history: ExerciseHistory,
   equipment: Equipment | null
+): SetPerformance {
+  const kind = kindOf(equipment)
+  const best = history.byEquipment[equipmentKey(exercise, { weight: 1, reps: 1, bands: [], equipment })]
+  return {
+    equipment,
+    weight: kind === 'WEIGHT' ? snapWeight(equipment, best?.weight ?? defaultWeight(equipment)) : 0,
+    reps: best?.reps ?? 10,
+    bands: kind === 'BAND' ? (best?.bands ?? []) : [],
+  }
+}
+
+// The opening entry: the equipment she used last time (or the exercise's
+// first option), at her best with it
+export function initialEntry(exercise: ExerciseEquipment, history: ExerciseHistory): SetPerformance {
+  return entryFor(exercise, history, history.lastEquipment ?? exercise.equipment[0] ?? null)
+}
+
+// Her record to beat for what's currently selected
+export function bestFor(
+  exercise: ExerciseEquipment,
+  history: ExerciseHistory,
+  entry: SetPerformance
+): PersonalBest | null {
+  return history.bests[recordGroup(exercise, entry)] ?? null
+}
+
+interface Props {
+  exercise: ExerciseEquipment
+  history: ExerciseHistory
   value: SetPerformance
   onChange: (value: SetPerformance) => void
   // 'lg' for the kiosk / key-exercise screens, 'md' for the compact free logger
@@ -61,28 +101,72 @@ function Stepper({ label, value, onMinus, onPlus, onType, onBlur, size }: Steppe
   )
 }
 
-// The inputs for one set, shaped by the exercise's equipment: a weight that
+function Chip({
+  selected,
+  onClick,
+  children,
+  size,
+}: {
+  selected: boolean
+  onClick: () => void
+  children: React.ReactNode
+  size: 'lg' | 'md'
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`rounded-xl border bg-card font-medium transition-colors ${
+        size === 'lg' ? 'px-4 py-2.5 text-base' : 'px-3 py-2 text-sm'
+      } ${selected ? 'border-primary bg-secondary text-primary ring-2 ring-primary/30' : 'border-border'}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+// The inputs for one set, shaped by the selected equipment: a weight that
 // moves along the weights that exist for it, band colors, or reps alone.
-export default function SetInput({ equipment, value, onChange, size = 'lg' }: Props) {
+// When the exercise allows more than one equipment, a row of chips picks it.
+export default function SetInput({ exercise, history, value, onChange, size = 'lg' }: Props) {
+  const { equipment } = value
   const kind = kindOf(equipment)
+  const caption = `${size === 'lg' ? 'text-sm' : 'text-xs'} text-muted-foreground mb-2 text-center`
 
   function toggleBand(key: string) {
-    const bands = value.bands.includes(key)
-      ? value.bands.filter((b) => b !== key)
-      : [...value.bands, key]
-    onChange({ ...value, bands: normalizeBands(bands) })
+    if (key === NO_BAND) {
+      onChange({ ...value, bands: value.bands.includes(NO_BAND) ? [] : [NO_BAND] })
+      return
+    }
+    const colors = value.bands.filter((b) => b !== NO_BAND)
+    const next = colors.includes(key) ? colors.filter((b) => b !== key) : [...colors, key]
+    onChange({ ...value, bands: normalizeBands(next) })
   }
 
   return (
     <div className="space-y-4">
+      {exercise.equipment.length > 1 && (
+        <div className="flex flex-wrap justify-center gap-2">
+          {exercise.equipment.map((option) => (
+            <Chip
+              key={option}
+              size={size}
+              selected={option === equipment}
+              onClick={() => option !== equipment && onChange(entryFor(exercise, history, option))}
+            >
+              {equipmentShortLabel(option)}
+            </Chip>
+          ))}
+        </div>
+      )}
+
       {kind === 'BAND' && (
         <div>
-          <div
-            className={`${size === 'lg' ? 'text-sm' : 'text-xs'} text-muted-foreground mb-2 text-center`}
-          >
-            גומייה (אפשר לבחור יותר מאחת)
+          <div className={caption}>
+            {exercise.bandAssists ? 'גומיית עזר (אפשר לשלב)' : 'גומייה (אפשר לשלב)'}
           </div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className={`grid gap-2 ${exercise.bandAssists ? 'grid-cols-5' : 'grid-cols-4'}`}>
             {BANDS.map((band) => {
               const selected = value.bands.includes(band.key)
               return (
@@ -105,6 +189,22 @@ export default function SetInput({ equipment, value, onChange, size = 'lg' }: Pr
                 </button>
               )
             })}
+            {/* With assist bands, no band at all is the hardest level */}
+            {exercise.bandAssists && (
+              <button
+                type="button"
+                aria-pressed={value.bands.includes(NO_BAND)}
+                onClick={() => toggleBand(NO_BAND)}
+                className={`flex flex-col items-center gap-1.5 rounded-xl border bg-card transition-colors ${
+                  size === 'lg' ? 'py-3' : 'py-2'
+                } ${value.bands.includes(NO_BAND) ? 'border-primary ring-2 ring-primary/30' : 'border-border'}`}
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-dashed border-muted-foreground text-primary">
+                  {value.bands.includes(NO_BAND) && <Check size={15} strokeWidth={3} />}
+                </span>
+                <span className="text-sm font-medium">בלי גומייה</span>
+              </button>
+            )}
           </div>
         </div>
       )}

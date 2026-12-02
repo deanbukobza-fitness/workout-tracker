@@ -6,17 +6,18 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import ConfettiCannon from '@/components/shared/ConfettiCannon'
 import YouTubeEmbed from '@/components/shared/YouTubeEmbed'
-import type { PersonalBest } from '@/lib/personal-best'
+import type { ExerciseHistory } from '@/lib/personal-best'
 import { assignLevel, getEncouragementMessage, type BenchmarkData } from '@/lib/level-utils'
 import { getSetEncouragement } from '@/lib/encouragement'
 import { ChevronDown, ChevronUp, ChevronRight, Trophy, Check } from 'lucide-react'
-import SetInput from '@/components/logging/SetInput'
+import SetInput, { bestFor, initialEntry } from '@/components/logging/SetInput'
 import {
-  defaultWeight,
+  equipmentShortLabel,
   formatPerformance,
   kindOf,
   snapWeight,
   type Equipment,
+  type ExerciseEquipment,
   type SetPerformance,
 } from '@/lib/equipment'
 
@@ -28,12 +29,14 @@ interface SetData {
   reps: number
   volume: number
   bands: string[]
+  equipment: Equipment | null
 }
 
 interface Props {
   sessionId: string
   exerciseName: string
-  equipment: Equipment | null
+  exercise: ExerciseEquipment
+  history: ExerciseHistory
   youtubeUrl?: string | null
   benchmarks: BenchmarkData[]
   bodyweightKg: number | null
@@ -41,14 +44,14 @@ interface Props {
   initialSets: SetData[]
   initialEstimated1RM: number
   finishHref?: string
-  personalBest?: PersonalBest | null
   backHref?: string
 }
 
 export default function KeyExerciseLogger({
   sessionId,
   exerciseName,
-  equipment,
+  exercise,
+  history,
   youtubeUrl,
   benchmarks,
   bodyweightKg,
@@ -56,18 +59,25 @@ export default function KeyExerciseLogger({
   initialSets,
   initialEstimated1RM,
   finishHref = '/dashboard',
-  personalBest = null,
   backHref,
 }: Props) {
   const router = useRouter()
   const [sets, setSets] = useState<SetData[]>(initialSets)
-  const kind = kindOf(equipment)
-  // Start from her best set, so most of the time she only confirms or nudges it
-  const [entry, setEntry] = useState<SetPerformance>({
-    weight: kind === 'WEIGHT' ? snapWeight(equipment, personalBest?.weight ?? defaultWeight(equipment)) : 0,
-    reps: personalBest?.reps ?? 10,
-    bands: personalBest?.bands ?? [],
+  // Starts on the equipment she used last time, at her best with it - so
+  // most of the time she only confirms or nudges it. A session she already
+  // started today picks up from her last set.
+  const [entry, setEntry] = useState<SetPerformance>(() => {
+    const last = initialSets[initialSets.length - 1]
+    if (last && (last.equipment === null ? exercise.equipment.length === 0 : exercise.equipment.includes(last.equipment))) {
+      return { equipment: last.equipment, weight: last.weight, reps: last.reps, bands: last.bands }
+    }
+    return initialEntry(exercise, history)
   })
+  const { equipment } = entry
+  const kind = kindOf(equipment)
+  const personalBest = bestFor(exercise, history, entry)
+  // With a separate record per equipment, say which one the record is for
+  const perEquipment = exercise.equipment.length > 1 && !(kind === 'WEIGHT' && exercise.compareByTotal)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [showVideo, setShowVideo] = useState(false)
@@ -79,12 +89,13 @@ export default function KeyExerciseLogger({
   const finished = sets.length >= TOTAL_SETS
 
   const level = useMemo(
-    // Levels are kg thresholds, so they only mean something for weighted work
+    // Levels are kg thresholds for the exercise's main equipment, so they only
+    // mean something for weighted work done with it
     () =>
-      finished && kind === 'WEIGHT'
+      finished && kind === 'WEIGHT' && (equipment ?? null) === (exercise.equipment[0] ?? null)
         ? assignLevel(estimated1RM, benchmarks, bodyweightKg, ageYears)
         : null,
-    [finished, kind, estimated1RM, benchmarks, bodyweightKg, ageYears]
+    [finished, kind, equipment, exercise.equipment, estimated1RM, benchmarks, bodyweightKg, ageYears]
   )
 
   const saveSet = useCallback(async () => {
@@ -117,6 +128,7 @@ export default function KeyExerciseLogger({
           reps: data.set.reps,
           volume: data.set.volume,
           bands: data.set.bands,
+          equipment: data.set.equipment,
         },
       ])
       setEstimated1RM(data.session.estimated1RM)
@@ -204,16 +216,26 @@ export default function KeyExerciseLogger({
         <div className="rounded-2xl border border-pr/40 bg-pr-soft px-5 py-4 text-center">
           <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground mb-1">
             <Trophy size={13} className="text-pr" />
-            השיא שלך בתרגיל הזה
+            {perEquipment && equipment
+              ? `השיא שלך עם ${equipmentShortLabel(equipment)}`
+              : 'השיא שלך בתרגיל הזה'}
           </div>
           <div className="text-2xl font-semibold text-pr-foreground tabular-nums">
-            {formatPerformance(equipment, personalBest)}
+            {formatPerformance(personalBest)}
           </div>
+          {/* Comparing by total load, the record may be from other equipment */}
+          {personalBest.equipment && personalBest.equipment !== equipment && (
+            <div className="text-sm text-pr-foreground mt-0.5">
+              עם {equipmentShortLabel(personalBest.equipment)}
+            </div>
+          )}
           <div className="text-xs text-muted-foreground mt-1">{personalBest.date}</div>
         </div>
       ) : (
         <p className="text-center text-sm text-muted-foreground">
-          פעם ראשונה בתרגיל הזה — בהצלחה!
+          {perEquipment && Object.keys(history.bests).length > 0
+            ? 'פעם ראשונה עם הציוד הזה — בהצלחה!'
+            : 'פעם ראשונה בתרגיל הזה — בהצלחה!'}
         </p>
       )}
 
@@ -237,7 +259,8 @@ export default function KeyExerciseLogger({
       )}
 
       <SetInput
-        equipment={equipment}
+        exercise={exercise}
+        history={history}
         value={entry}
         onChange={(next) => {
           setEntry(next)

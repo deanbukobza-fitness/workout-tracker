@@ -101,13 +101,18 @@ model Exercise {
   // instead of by name.
   externalId Int?     @unique
   isActive   Boolean  @default(true)
-  // What the exercise is performed with - decides how a set is entered
-  // (weight ladder, reps only, band colors) and how records are compared.
-  // Null = not assigned yet: free weight entry in 2.5kg steps, as before.
-  equipment  EquipmentType?
-  // BAND exercises only: true when the band helps (e.g. assisted push-ups),
-  // so a lighter band is the harder performance
+  // What the exercise can be performed with - the athlete picks one per set
+  // (the first is the default before she has history). Decides how a set is
+  // entered (weight ladder, reps only, band colors) and how records are
+  // compared. Empty = not assigned yet: free weight entry in 2.5kg steps.
+  equipment  EquipmentType[] @default([])
+  // BAND only: true when the band helps (e.g. assisted push-ups), so a
+  // lighter band - and no band at all - is the harder performance
   bandAssists Boolean @default(false)
+  // Weighted options only: compare records by total load across equipment
+  // (two dumbbells = their sum, matching a bar) instead of keeping a
+  // separate record per equipment
+  compareByTotal Boolean @default(false)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -243,6 +248,9 @@ model WorkoutSet {
   // Band colors used in this set (BAND exercises only) - keys from BANDS in
   // src/lib/equipment.ts
   bands     String[] @default([])
+  // The equipment this set was performed with. Null for sets logged before
+  // equipment existed - treated as the exercise's first weighted option.
+  equipment EquipmentType?
 
   session WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 

@@ -3,10 +3,12 @@ import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { isNewVolumePR, isNewRepMaxPR } from '@/lib/calculations'
 import {
+  isEquipment,
   isValidWeight,
   kindOf,
-  kindOfSet,
+  NO_BAND,
   normalizeBands,
+  recordGroup,
   setScore,
   setVolume,
   type SetPerformance,
@@ -24,7 +26,10 @@ export async function POST(req: NextRequest, { params }: Params) {
   // Verify the session belongs to the current user
   const workoutSession = await prisma.workoutSession.findUnique({
     where: { id: sessionId },
-    include: { sets: true, exercise: { select: { equipment: true, bandAssists: true } } },
+    include: {
+      sets: true,
+      exercise: { select: { equipment: true, bandAssists: true, compareByTotal: true } },
+    },
   })
   const isOwner = workoutSession?.userId === session.user.id
   const isKioskOrAdmin = session.user.role === 'KIOSK' || session.user.role === 'ADMIN'
@@ -32,16 +37,25 @@ export async function POST(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
 
-  const { equipment, bandAssists } = workoutSession.exercise
+  const exercise = workoutSession.exercise
+
+  // The equipment this set was done with: one of the exercise's options (the
+  // first when none is given), or none at all for an unassigned exercise
+  const equipment = exercise.equipment.length === 0 ? null : (body.equipment ?? exercise.equipment[0])
+  if (equipment !== null && !(isEquipment(equipment) && exercise.equipment.includes(equipment))) {
+    return NextResponse.json({ error: 'הציוד לא מתאים לתרגיל הזה' }, { status: 400 })
+  }
   const kind = kindOf(equipment)
 
   // What a set carries depends on the equipment: a weight, nothing but reps,
   // or band colors
   const reps = Number(body.reps)
+  const bands = kind === 'BAND' ? normalizeBands(body.bands) : []
   const performance: SetPerformance = {
     weight: kind === 'WEIGHT' ? Number(body.weight) : 0,
     reps,
-    bands: kind === 'BAND' ? normalizeBands(body.bands) : [],
+    bands,
+    equipment,
   }
   if (!Number.isInteger(reps) || reps < 1) {
     return NextResponse.json({ error: 'מספר החזרות לא תקין' }, { status: 400 })
@@ -49,12 +63,15 @@ export async function POST(req: NextRequest, { params }: Params) {
   if (kind === 'WEIGHT' && !isValidWeight(equipment, performance.weight)) {
     return NextResponse.json({ error: 'המשקל לא תקין לציוד הזה' }, { status: 400 })
   }
-  if (kind === 'BAND' && performance.bands.length === 0) {
+  // "No band" only exists where bands assist - it's the hardest level there
+  if (kind === 'BAND' && (bands.length === 0 || (bands[0] === NO_BAND && !exercise.bandAssists))) {
     return NextResponse.json({ error: 'צריך לבחור גומייה' }, { status: 400 })
   }
 
-  const score = (s: SetPerformance) => setScore(equipment, bandAssists, s)
-  const volume = (s: SetPerformance) => setVolume(equipment, s)
+  const score = (s: SetPerformance) => setScore(exercise, s)
+  const volume = (s: SetPerformance) => setVolume(exercise, s)
+  const group = recordGroup(exercise, performance)
+  const inGroup = (s: SetPerformance) => recordGroup(exercise, s) === group
 
   const newSet = await prisma.workoutSet.create({
     data: {
@@ -63,23 +80,20 @@ export async function POST(req: NextRequest, { params }: Params) {
       weight: performance.weight,
       reps: performance.reps,
       bands: performance.bands,
+      equipment: performance.equipment,
       volume: volume(performance),
       oneRepMax: score(performance),
     },
   })
 
-  // Recompute session aggregates
   const allSets: SetPerformance[] = [...workoutSession.sets, performance]
-  const newTotalVolume = allSets.reduce((sum, s) => sum + volume(s), 0)
-  const newBestScore = Math.max(...allSets.map(score))
+  const groupSets = allSets.filter(inGroup)
 
-  // Prior sessions' best volume and best score (current session excluded) -
-  // kept as two independent PR checks on purpose: a single heavy set
-  // shouldn't be judged the same way as three consistently solid sets.
-  // Only sets of the same kind count, so kg history logged before an
-  // exercise became bodyweight/band work is never compared against reps, and
-  // scores are recomputed rather than read back so a later change to the
-  // band direction still compares correctly.
+  // Prior sessions' sets in the same record group (current session excluded)
+  // - so kg history never meets reps or bands, and with a separate record per
+  // equipment, dumbbells never meet a bar. Scores are recomputed rather than
+  // read back so a later change to the exercise's settings still compares
+  // correctly.
   const priorSets = (
     await prisma.workoutSet.findMany({
       where: {
@@ -89,9 +103,9 @@ export async function POST(req: NextRequest, { params }: Params) {
           id: { not: sessionId },
         },
       },
-      select: { sessionId: true, weight: true, reps: true, bands: true },
+      select: { sessionId: true, weight: true, reps: true, bands: true, equipment: true },
     })
-  ).filter((s) => kindOfSet(s) === kind)
+  ).filter(inGroup)
 
   const priorBestScore = priorSets.length > 0 ? Math.max(...priorSets.map(score)) : null
   const priorVolumes = new Map<string, number>()
@@ -100,15 +114,18 @@ export async function POST(req: NextRequest, { params }: Params) {
   }
   const priorBestVolume = priorVolumes.size > 0 ? Math.max(...priorVolumes.values()) : null
 
-  // Total reps across mixed bands says little, so bands get no volume record
-  const isVolumePR = kind !== 'BAND' && isNewVolumePR(newTotalVolume, priorBestVolume)
-  const isRepMaxPR = isNewRepMaxPR(newBestScore, priorBestScore)
+  // Kept as two independent PR checks on purpose: a single heavy set
+  // shouldn't be judged the same way as three consistently solid sets. Total
+  // reps across mixed bands says little, so bands get no volume record.
+  const groupVolume = groupSets.reduce((sum, s) => sum + volume(s), 0)
+  const isVolumePR = kind !== 'BAND' && isNewVolumePR(groupVolume, priorBestVolume)
+  const isRepMaxPR = isNewRepMaxPR(Math.max(...groupSets.map(score)), priorBestScore)
 
   const updatedSession = await prisma.workoutSession.update({
     where: { id: sessionId },
     data: {
-      totalVolume: newTotalVolume,
-      estimated1RM: newBestScore,
+      totalVolume: allSets.reduce((sum, s) => sum + volume(s), 0),
+      estimated1RM: Math.max(...allSets.map(score)),
       isVolumePR,
       isRepMaxPR,
     },

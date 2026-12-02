@@ -104,7 +104,7 @@ export default async function AdminDashboardPage() {
                   </div>
                   <div className="text-left">
                     <div className="text-sm font-semibold text-pr-foreground tabular-nums">
-                      {pr.totalVolume.toFixed(0)} {volumeUnit(pr.exercise.equipment)}
+                      {pr.totalVolume.toFixed(0)} {volumeUnit(pr.exercise)}
                     </div>
                     <div className="text-xs text-muted-foreground">{formatDate(pr.loggedAt)}</div>
                   </div>
