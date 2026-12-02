@@ -3,16 +3,26 @@
 import { useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import ConfettiCannon from '@/components/shared/ConfettiCannon'
 import YouTubeEmbed from '@/components/shared/YouTubeEmbed'
-import { ChevronDown, ChevronUp, Flame, Plus, Minus, CheckCircle, Trophy } from 'lucide-react'
+import { ChevronDown, ChevronUp, Flame, Plus, CheckCircle, Trophy } from 'lucide-react'
+import SetInput from '@/components/logging/SetInput'
+import {
+  bandsLabel,
+  defaultWeight,
+  kindOf,
+  snapWeight,
+  volumeUnit,
+  type Equipment,
+  type SetPerformance,
+} from '@/lib/equipment'
 
 interface SetData {
   setNumber: number
   weight: number
   reps: number
   volume: number
+  bands: string[]
 }
 
 interface SessionState {
@@ -24,14 +34,21 @@ interface SessionState {
 interface Props {
   sessionId: string
   exerciseName: string
+  equipment: Equipment | null
   youtubeUrl?: string | null
 }
 
-export default function SetLogger({ sessionId, exerciseName, youtubeUrl }: Props) {
+export default function SetLogger({ sessionId, exerciseName, equipment, youtubeUrl }: Props) {
   const router = useRouter()
   const [sets, setSets] = useState<SetData[]>([])
-  const [weight, setWeight] = useState(20)
-  const [reps, setReps] = useState(10)
+  const kind = kindOf(equipment)
+  const unit = volumeUnit(equipment)
+  const [entry, setEntry] = useState<SetPerformance>({
+    weight: kind === 'WEIGHT' ? defaultWeight(equipment) : 0,
+    reps: 10,
+    bands: [],
+  })
+  const [error, setError] = useState<string | null>(null)
   const [sessionState, setSessionState] = useState<SessionState | null>(null)
   const [firePR, setFirePR] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -39,28 +56,40 @@ export default function SetLogger({ sessionId, exerciseName, youtubeUrl }: Props
   const prTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const addSet = useCallback(async () => {
-    if (loading || weight <= 0 || reps <= 0) return
+    if (loading) return
+    const set = { ...entry, weight: kind === 'WEIGHT' ? snapWeight(equipment, entry.weight) : 0 }
+    if (set.reps <= 0 || (kind === 'WEIGHT' && set.weight <= 0)) return
+    if (kind === 'BAND' && set.bands.length === 0) {
+      setError('בחרי גומייה')
+      return
+    }
+    setError(null)
     setLoading(true)
 
     try {
       const res = await fetch(`/api/sessions/${sessionId}/sets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ weight, reps }),
+        body: JSON.stringify(set),
       })
       const data = await res.json()
+      if (!res.ok) {
+        setError(data.error ?? 'השמירה נכשלה, נסי שוב')
+        return
+      }
 
       setSets((prev) => [...prev, {
         setNumber: data.set.setNumber,
         weight: data.set.weight,
         reps: data.set.reps,
         volume: data.set.volume,
+        bands: data.set.bands,
       }])
       setSessionState(data.session)
     } finally {
       setLoading(false)
     }
-  }, [loading, weight, reps, sessionId])
+  }, [loading, entry, kind, equipment, sessionId])
 
   const finishWorkout = useCallback(() => {
     if (sets.length === 0) return
@@ -90,7 +119,7 @@ export default function SetLogger({ sessionId, exerciseName, youtubeUrl }: Props
           <div className="rounded-2xl border border-pr/40 bg-pr-soft p-5 text-center">
             <Trophy size={22} strokeWidth={1.75} className="mx-auto mb-2 text-pr" />
             <div className="font-semibold text-pr-foreground">שיא אישי חדש</div>
-            <div className="text-sm text-muted-foreground mt-1">נפח אימון: {totalVolume.toFixed(0)} ק״ג</div>
+            <div className="text-sm text-muted-foreground mt-1">נפח אימון: {totalVolume.toFixed(0)} {unit}</div>
           </div>
         )}
 
@@ -115,18 +144,26 @@ export default function SetLogger({ sessionId, exerciseName, youtubeUrl }: Props
               <thead className="bg-muted text-muted-foreground">
                 <tr>
                   <th className="p-2 text-center font-medium">סט</th>
-                  <th className="p-2 text-center font-medium">משקל (ק״ג)</th>
+                  {kind === 'WEIGHT' && <th className="p-2 text-center font-medium">משקל (ק״ג)</th>}
+                  {kind === 'BAND' && <th className="p-2 text-center font-medium">גומייה</th>}
                   <th className="p-2 text-center font-medium">חזרות</th>
-                  <th className="p-2 text-center font-medium">נפח</th>
+                  {kind === 'WEIGHT' && <th className="p-2 text-center font-medium">נפח</th>}
                 </tr>
               </thead>
               <tbody>
                 {sets.map((s) => (
                   <tr key={s.setNumber} className="border-t border-border">
                     <td className="p-2 text-center">{s.setNumber}</td>
-                    <td className="p-2 text-center font-medium">{s.weight}</td>
+                    {kind === 'WEIGHT' && <td className="p-2 text-center font-medium">{s.weight}</td>}
+                    {kind === 'BAND' && (
+                      <td className="p-2 text-center font-medium">
+                        {bandsLabel(s.bands).replace('גומייה ', '')}
+                      </td>
+                    )}
                     <td className="p-2 text-center">{s.reps}</td>
-                    <td className="p-2 text-center text-muted-foreground">{s.volume}</td>
+                    {kind === 'WEIGHT' && (
+                      <td className="p-2 text-center text-muted-foreground">{s.volume}</td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -139,15 +176,15 @@ export default function SetLogger({ sessionId, exerciseName, youtubeUrl }: Props
           <div className="flex items-center justify-between rounded-lg p-3 transition-colors bg-muted">
             <span className="text-sm text-muted-foreground flex items-center gap-1">
               <Flame size={14} />
-              נפח כולל
+              {kind === 'WEIGHT' ? 'נפח כולל' : 'סך הכל'}
             </span>
             <span className="font-bold text-lg">
-              {totalVolume.toFixed(0)} ק״ג
+              {totalVolume.toFixed(0)} {unit}
             </span>
           </div>
         )}
 
-        {sessionState && (
+        {sessionState && kind === 'WEIGHT' && (
           <div className="text-xs text-muted-foreground text-center">
             1RM משוערת: {sessionState.estimated1RM.toFixed(1)} ק״ג
           </div>
@@ -156,70 +193,16 @@ export default function SetLogger({ sessionId, exerciseName, youtubeUrl }: Props
 
       {/* Fixed input panel */}
       <div className="fixed bottom-16 right-0 left-0 bg-card border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        <div className="flex gap-4 items-end">
-          {/* Weight */}
-          <div className="flex-1">
-            <label className="text-xs text-muted-foreground mb-1 block text-center">
-              משקל (ק״ג)
-            </label>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-10 w-10 shrink-0"
-                onClick={() => setWeight((w) => Math.max(0, Math.round((w - 2.5) * 10) / 10))}
-              >
-                <Minus size={14} />
-              </Button>
-              <Input
-                type="number"
-                value={weight}
-                onChange={(e) => setWeight(Number(e.target.value))}
-                className="text-center text-lg font-bold h-10"
-                min={0}
-                step={2.5}
-              />
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-10 w-10 shrink-0"
-                onClick={() => setWeight((w) => Math.round((w + 2.5) * 10) / 10)}
-              >
-                <Plus size={14} />
-              </Button>
-            </div>
-          </div>
-
-          {/* Reps */}
-          <div className="flex-1">
-            <label className="text-xs text-muted-foreground mb-1 block text-center">חזרות</label>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-10 w-10 shrink-0"
-                onClick={() => setReps((r) => Math.max(1, r - 1))}
-              >
-                <Minus size={14} />
-              </Button>
-              <Input
-                type="number"
-                value={reps}
-                onChange={(e) => setReps(Number(e.target.value))}
-                className="text-center text-lg font-bold h-10"
-                min={1}
-              />
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-10 w-10 shrink-0"
-                onClick={() => setReps((r) => r + 1)}
-              >
-                <Plus size={14} />
-              </Button>
-            </div>
-          </div>
-        </div>
+        <SetInput
+          equipment={equipment}
+          value={entry}
+          onChange={(next) => {
+            setEntry(next)
+            setError(null)
+          }}
+          size="md"
+        />
+        {error && <p className="mt-2 text-center text-sm text-destructive">{error}</p>}
 
         <div className="flex gap-2 mt-3">
           <Button

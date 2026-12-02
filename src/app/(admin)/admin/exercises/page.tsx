@@ -6,6 +6,8 @@ import DeleteExerciseButton from './DeleteExerciseButton'
 import SyncExerciseCatalogButton from './SyncExerciseCatalogButton'
 import InitBenchmarkLevelsButton from './InitBenchmarkLevelsButton'
 import ToggleActiveButton from './ToggleActiveButton'
+import EquipmentSelect from './EquipmentSelect'
+import { kindOf } from '@/lib/equipment'
 
 export default async function AdminExercisesPage({
   searchParams,
@@ -14,10 +16,12 @@ export default async function AdminExercisesPage({
 }) {
   const { status } = await searchParams
   const showHidden = status === 'hidden'
+  // Active exercises still waiting for an equipment type
+  const showUnassigned = status === 'unassigned'
 
-  const [exercises, activeCount, hiddenCount] = await Promise.all([
+  const [exercises, activeCount, hiddenCount, unassignedCount] = await Promise.all([
     prisma.exercise.findMany({
-      where: { isActive: !showHidden },
+      where: { isActive: !showHidden, ...(showUnassigned ? { equipment: null } : {}) },
       include: {
         benchmarks: { orderBy: { levelOrder: 'asc' } },
         _count: { select: { workoutSessions: true } },
@@ -26,6 +30,7 @@ export default async function AdminExercisesPage({
     }),
     prisma.exercise.count({ where: { isActive: true } }),
     prisma.exercise.count({ where: { isActive: false } }),
+    prisma.exercise.count({ where: { isActive: true, equipment: null } }),
   ])
 
   return (
@@ -47,7 +52,7 @@ export default async function AdminExercisesPage({
         <Link
           href="/admin/exercises"
           className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${
-            !showHidden
+            !showHidden && !showUnassigned
               ? 'border-primary text-primary'
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
@@ -63,6 +68,16 @@ export default async function AdminExercisesPage({
           }`}
         >
           מוסתרים ({hiddenCount})
+        </Link>
+        <Link
+          href="/admin/exercises?status=unassigned"
+          className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${
+            showUnassigned
+              ? 'border-primary text-primary'
+              : 'border-transparent text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          בלי ציוד ({unassignedCount})
         </Link>
       </div>
 
@@ -80,7 +95,16 @@ export default async function AdminExercisesPage({
                 {ex.notes && (
                   <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{ex.notes}</p>
                 )}
-                {ex.benchmarks.length > 0 && (
+                <div className="mt-2">
+                  <EquipmentSelect
+                    key={`${ex.id}-${ex.equipment}-${ex.bandAssists}`}
+                    exerciseId={ex.id}
+                    equipment={ex.equipment}
+                    bandAssists={ex.bandAssists}
+                  />
+                </div>
+                {/* Levels are kg thresholds - meaningless for reps or bands */}
+                {kindOf(ex.equipment) === 'WEIGHT' && ex.benchmarks.length > 0 && (
                   <div className="flex gap-1 mt-2 flex-wrap">
                     {ex.benchmarks.map((b) => (
                       <span
@@ -110,7 +134,11 @@ export default async function AdminExercisesPage({
         ))}
         {exercises.length === 0 && (
           <p className="text-muted-foreground text-center py-8">
-            {showHidden ? 'אין תרגילים מוסתרים' : 'עוד אין תרגילים. הוסיפי את הראשון!'}
+            {showHidden
+              ? 'אין תרגילים מוסתרים'
+              : showUnassigned
+                ? 'לכל התרגילים הפעילים כבר שויך ציוד'
+                : 'עוד אין תרגילים. הוסיפי את הראשון!'}
           </p>
         )}
       </div>

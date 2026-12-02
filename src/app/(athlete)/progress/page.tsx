@@ -2,6 +2,7 @@ import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
 import { BarChart2 } from 'lucide-react'
+import { kindOf } from '@/lib/equipment'
 
 export default async function ProgressPage() {
   const session = await getSession()
@@ -18,7 +19,7 @@ export default async function ProgressPage() {
   const exerciseIds = logged.map((l) => l.exerciseId)
   const exercises = await prisma.exercise.findMany({
     where: { id: { in: exerciseIds } },
-    select: { id: true, name: true },
+    select: { id: true, name: true, equipment: true },
   })
   const exerciseMap = Object.fromEntries(exercises.map((e) => [e.id, e]))
 
@@ -39,6 +40,8 @@ export default async function ProgressPage() {
           {logged.map((l) => {
             const ex = exerciseMap[l.exerciseId]
             if (!ex) return null
+            const kind = kindOf(ex.equipment)
+            const best = l._max.estimated1RM ?? 0
             return (
               <Link
                 key={l.exerciseId}
@@ -52,12 +55,15 @@ export default async function ProgressPage() {
                       {l._count.id} אימונים
                     </div>
                   </div>
-                  <div className="text-left">
-                    <div className="text-sm font-medium tabular-nums">
-                      {(l._max.estimated1RM ?? 0).toFixed(1)} ק״ג 1RM
+                  {/* A band score isn't a number that means anything on its own */}
+                  {kind !== 'BAND' && (
+                    <div className="text-left">
+                      <div className="text-sm font-medium tabular-nums">
+                        {kind === 'WEIGHT' ? `${best.toFixed(1)} ק״ג 1RM` : `${best.toFixed(0)} חזרות`}
+                      </div>
+                      <div className="text-xs text-muted-foreground">הטוב ביותר</div>
                     </div>
-                    <div className="text-xs text-muted-foreground">הטוב ביותר</div>
-                  </div>
+                  )}
                 </div>
               </Link>
             )

@@ -29,9 +29,16 @@ interface Session {
 
 interface Props {
   sessions: Session[]
+  // 'reps' for bodyweight work: the same two charts, counted in reps
+  mode?: 'weight' | 'reps'
 }
 
-export default function ProgressCharts({ sessions }: Props) {
+export default function ProgressCharts({ sessions, mode = 'weight' }: Props) {
+  const unit = mode === 'weight' ? 'ק״ג' : 'חזרות'
+  const volumeTitle = mode === 'weight' ? 'נפח אימון (ק״ג)' : 'סך החזרות באימון'
+  const volumeName = mode === 'weight' ? 'נפח' : 'סך הכל'
+  const bestTitle = mode === 'weight' ? '1RM משוערת (ק״ג)' : 'הכי הרבה חזרות בסט'
+  const bestName = mode === 'weight' ? '1RM משוערת' : 'שיא בסט'
   const data = sessions.map((s) => ({
     date: formatDate(s.loggedAt),
     volume: Math.round(s.totalVolume),
@@ -61,14 +68,14 @@ export default function ProgressCharts({ sessions }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="mb-3 text-xs text-muted-foreground">נפח אימון (ק״ג)</h3>
+        <h3 className="mb-3 text-xs text-muted-foreground">{volumeTitle}</h3>
         <ResponsiveContainer width="100%" height={200}>
           <LineChart data={data} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke={GRID} />
             <XAxis dataKey="date" tick={AXIS} axisLine={false} tickLine={false} />
             <YAxis tick={AXIS} axisLine={false} tickLine={false} />
             <Tooltip
-              formatter={(v: unknown) => [`${v} ק״ג`, 'נפח'] as [string, string]}
+              formatter={(v: unknown) => [`${v} ${unit}`, volumeName] as [string, string]}
               labelFormatter={(l) => `תאריך: ${l}`}
             />
             <Line
@@ -84,14 +91,14 @@ export default function ProgressCharts({ sessions }: Props) {
       </div>
 
       <div>
-        <h3 className="mb-3 text-xs text-muted-foreground">1RM משוערת (ק״ג)</h3>
+        <h3 className="mb-3 text-xs text-muted-foreground">{bestTitle}</h3>
         <ResponsiveContainer width="100%" height={200}>
           <LineChart data={data} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke={GRID} />
             <XAxis dataKey="date" tick={AXIS} axisLine={false} tickLine={false} />
             <YAxis tick={AXIS} axisLine={false} tickLine={false} />
             <Tooltip
-              formatter={(v: unknown) => [`${v} ק״ג`, '1RM משוערת'] as [string, string]}
+              formatter={(v: unknown) => [`${v} ${unit}`, bestName] as [string, string]}
               labelFormatter={(l) => `תאריך: ${l}`}
             />
             <Line

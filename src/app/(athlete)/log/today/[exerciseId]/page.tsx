@@ -41,12 +41,13 @@ export default async function TodayKeyExercisePage({ params }: Params) {
     })
   }
 
-  const personalBest = await getPersonalBest(session.user.id, exerciseId, workoutSession.id)
+  const personalBest = await getPersonalBest(session.user.id, exercise, workoutSession.id)
 
   return (
     <KeyExerciseLogger
       sessionId={workoutSession.id}
       exerciseName={exercise.name}
+      equipment={exercise.equipment}
       youtubeUrl={exercise.youtubeUrl}
       benchmarks={exercise.benchmarks}
       bodyweightKg={me?.bodyweightKg ?? null}
@@ -56,6 +57,7 @@ export default async function TodayKeyExercisePage({ params }: Params) {
         weight: s.weight,
         reps: s.reps,
         volume: s.volume,
+        bands: s.bands,
       }))}
       initialEstimated1RM={workoutSession.estimated1RM}
       personalBest={personalBest}

@@ -4,6 +4,8 @@ import ExerciseForm from '@/components/admin/ExerciseForm'
 import BenchmarkCurveSync from '@/components/admin/BenchmarkCurveSync'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
+import EquipmentSelect from '../EquipmentSelect'
+import { kindOf } from '@/lib/equipment'
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -15,6 +17,8 @@ export default async function EditExercisePage({ params }: Params) {
     include: { benchmarks: { orderBy: { levelOrder: 'asc' } } },
   })
   if (!exercise) redirect('/admin/exercises')
+
+  const weighted = kindOf(exercise.equipment) === 'WEIGHT'
 
   const [pointCount, agePointCount] = await Promise.all([
     prisma.benchmarkPoint.count({ where: { benchmark: { exerciseId: id } } }),
@@ -31,8 +35,25 @@ export default async function EditExercisePage({ params }: Params) {
         חזרה לרשימה
       </Link>
       <h1 className="text-2xl font-bold">עריכת תרגיל: {exercise.name}</h1>
-      <BenchmarkCurveSync exerciseId={exercise.id} pointCount={pointCount} agePointCount={agePointCount} />
+      <div className="rounded-lg border border-border bg-card p-4 space-y-2">
+        <div className="text-sm font-medium">סוג הציוד</div>
+        <EquipmentSelect
+          key={`${exercise.equipment}-${exercise.bandAssists}`}
+          exerciseId={exercise.id}
+          equipment={exercise.equipment}
+          bandAssists={exercise.bandAssists}
+        />
+        <p className="text-xs text-muted-foreground">
+          קובע איך מזינים סט בתרגיל הזה: משקל לפי הציוד, רק חזרות, או צבע גומייה.
+        </p>
+      </div>
+      {/* Levels are kg thresholds - meaningless for reps or bands */}
+      {weighted && (
+        <BenchmarkCurveSync exerciseId={exercise.id} pointCount={pointCount} agePointCount={agePointCount} />
+      )}
       <ExerciseForm
+        key={String(weighted)}
+        showBenchmarks={weighted}
         initialData={{
           id: exercise.id,
           name: exercise.name,

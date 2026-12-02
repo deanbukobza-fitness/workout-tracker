@@ -1,3 +1,4 @@
+import { volumeUnit } from '@/lib/equipment'
 import { prisma } from '@/lib/prisma'
 import { formatDate } from '@/lib/date-utils'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,7 +16,7 @@ export default async function AdminDashboardPage() {
       where: { isVolumePR: true, loggedAt: { gte: sevenDaysAgo } },
       include: {
         user: { select: { name: true } },
-        exercise: { select: { name: true } },
+        exercise: { select: { name: true, equipment: true } },
       },
       orderBy: { loggedAt: 'desc' },
       take: 10,
@@ -103,7 +104,7 @@ export default async function AdminDashboardPage() {
                   </div>
                   <div className="text-left">
                     <div className="text-sm font-semibold text-pr-foreground tabular-nums">
-                      {pr.totalVolume.toFixed(0)} ק״ג
+                      {pr.totalVolume.toFixed(0)} {volumeUnit(pr.exercise.equipment)}
                     </div>
                     <div className="text-xs text-muted-foreground">{formatDate(pr.loggedAt)}</div>
                   </div>

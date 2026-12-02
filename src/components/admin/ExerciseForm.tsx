@@ -24,13 +24,15 @@ interface ExerciseData {
 
 interface Props {
   initialData?: ExerciseData
+  // False for bodyweight/band exercises, where kg levels don't apply
+  showBenchmarks?: boolean
 }
 
 // Fixed, studio-wide levels - the 5th strengthlevel.com tier (Elite) is
 // dropped on purpose, it's too far from what's relevant for studio athletes
 const LEVEL_LABELS = ['מתאמנת', 'מבינה עניין', 'מתקדמת', 'מקצוענית']
 
-export default function ExerciseForm({ initialData }: Props) {
+export default function ExerciseForm({ initialData, showBenchmarks = true }: Props) {
   const router = useRouter()
   const isEdit = !!initialData?.id
 
@@ -131,6 +133,7 @@ export default function ExerciseForm({ initialData }: Props) {
       </div>
 
       {/* Benchmarks */}
+      {showBenchmarks && (
       <div className="space-y-3">
         <Label>רמות ואמות מידה (1RM בק״ג)</Label>
         <div className="space-y-2">
@@ -158,6 +161,7 @@ export default function ExerciseForm({ initialData }: Props) {
           המשקלים ידנית, או לסנכרן אותם אוטומטית מ-strengthlevel.com למעלה.
         </p>
       </div>
+      )}
 
       <div className="flex gap-3">
         <Button type="submit" disabled={loading}>
