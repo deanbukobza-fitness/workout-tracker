@@ -103,6 +103,19 @@ export interface BoostClass {
   isCancelled?: boolean
 }
 
+export interface KioskClass extends BoostClass {
+  inProgress: boolean
+}
+
+// How long after a class ends the kiosk keeps treating it as current, so
+// athletes can still log after class
+const AFTER_CLASS_GRACE_MINUTES = 30
+
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + m
+}
+
 // "Now" in the studio's own timezone, as a {date, time} pair matching the
 // YYYY-MM-DD / HH:mm shapes /api/classes uses - BoostApp documents all its
 // class dates/times as Asia/Jerusalem regardless of where this runs.
@@ -122,14 +135,14 @@ export function jerusalemNow(): { date: string; time: string } {
   return { date: `${map.year}-${map.month}-${map.day}`, time: `${hour}:${map.minute}` }
 }
 
-// The studio's class(es) happening right now, filtered to strength-training
-// ones only. Class type isn't reliably given by name or serviceId - it's
+// The studio's strength class(es) that are on now or ended within the last
+// AFTER_CLASS_GRACE_MINUTES - in-progress first, then most recently ended. Class type isn't reliably given by name or serviceId - it's
 // the room/section a class is held in (section.name, e.g. "סטודיו כוח")
 // that distinguishes it from Pilates etc. BOOSTAPP_STRENGTH_CLASS_NAMES
 // (comma-separated substrings matched against section.name) overrides the
 // default of "כוח" if ever needed. Label/context only - /api/classes
 // carries no participant data; see getClassParticipants for that.
-export async function getLiveClasses(): Promise<BoostClass[]> {
+export async function getLiveClasses(): Promise<KioskClass[]> {
   const { date, time } = jerusalemNow()
 
   const data = await boostFetch<{
@@ -142,12 +155,15 @@ export async function getLiveClasses(): Promise<BoostClass[]> {
     .map((s) => s.trim())
     .filter(Boolean)
 
-  return allClasses.filter((c) => {
-    if (c.isCancelled) return false
-    const isLive = c.startTime <= time && time <= c.endTime
-    const isStrength = strengthSectionNames.some((n) => c.section?.name?.includes(n))
-    return isLive && isStrength
-  })
+  const now = toMinutes(time)
+  return allClasses
+    .filter((c) => {
+      if (c.isCancelled) return false
+      if (!strengthSectionNames.some((n) => c.section?.name?.includes(n))) return false
+      return toMinutes(c.startTime) <= now && now <= toMinutes(c.endTime) + AFTER_CLASS_GRACE_MINUTES
+    })
+    .map((c) => ({ ...c, inProgress: now <= toMinutes(c.endTime) }))
+    .sort((a, b) => Number(b.inProgress) - Number(a.inProgress) || toMinutes(b.endTime) - toMinutes(a.endTime))
 }
 
 export interface BoostClassParticipant {

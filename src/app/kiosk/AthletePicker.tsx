@@ -11,10 +11,11 @@ interface Athlete {
 }
 
 interface Props {
-  liveClassId: number | null
+  liveClassIds: number[]
 }
 
-export default function AthletePicker({ liveClassId }: Props) {
+export default function AthletePicker({ liveClassIds }: Props) {
+  const classIdsKey = liveClassIds.join(',')
   const router = useRouter()
   const [athletes, setAthletes] = useState<Athlete[]>([])
   const [rosterIds, setRosterIds] = useState<Set<string> | null>(null)
@@ -30,8 +31,8 @@ export default function AthletePicker({ liveClassId }: Props) {
   }, [])
 
   useEffect(() => {
-    if (!liveClassId) return
-    fetch(`/api/kiosk/roster?classId=${liveClassId}`)
+    if (!classIdsKey) return
+    fetch(`/api/kiosk/roster?classIds=${classIdsKey}`)
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data.athleteIds)) setRosterIds(new Set<string>(data.athleteIds))
@@ -40,7 +41,7 @@ export default function AthletePicker({ liveClassId }: Props) {
         // roster lookup failing just means no filtering - the full list
         // (already loaded) stays usable
       })
-  }, [liveClassId])
+  }, [classIdsKey])
 
   const isFiltering = !!rosterIds && !showAll
   const base = isFiltering ? athletes.filter((a) => rosterIds!.has(a.id)) : athletes

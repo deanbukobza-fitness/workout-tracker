@@ -4,7 +4,7 @@ import { getClassParticipants, isCancelledStatus } from '@/lib/boostapp'
 
 const CACHE_TTL_MS = 60_000
 
-let cache: { classId: number; computedAt: number; roster: Set<string> } | null = null
+const cache = new Map<number, { computedAt: number; roster: Set<string> }>()
 
 // Which athletes (User.id) are actually booked into today's live class
 // occurrence (classId, from getLiveClasses()) - built from
@@ -13,9 +13,8 @@ let cache: { classId: number; computedAt: number; roster: Set<string> } | null =
 // athlete not yet linked to a Boost customer id). Cached briefly so
 // repeated kiosk page loads during the same class don't repeat the lookup.
 export async function getLiveClassRoster(classId: number): Promise<Set<string>> {
-  if (cache && cache.classId === classId && Date.now() - cache.computedAt < CACHE_TTL_MS) {
-    return cache.roster
-  }
+  const cached = cache.get(classId)
+  if (cached && Date.now() - cached.computedAt < CACHE_TTL_MS) return cached.roster
 
   const participants = (await getClassParticipants(classId)).filter(
     (p) => !isCancelledStatus(p.statusId)
@@ -35,6 +34,6 @@ export async function getLiveClassRoster(classId: number): Promise<Set<string>> 
   })
 
   const roster = new Set(athletes.map((a) => a.id))
-  cache = { classId, computedAt: Date.now(), roster }
+  cache.set(classId, { computedAt: Date.now(), roster })
   return roster
 }
