@@ -50,6 +50,7 @@ export default async function LogExercisePage({ params }: Params) {
       <SetLogger
         sessionId={workoutSession.id}
         exerciseName={exercise.name}
+        equipment={exercise.equipment}
         youtubeUrl={exercise.youtubeUrl}
       />
     </div>

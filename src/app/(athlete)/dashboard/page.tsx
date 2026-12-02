@@ -1,3 +1,4 @@
+import { volumeUnit } from '@/lib/equipment'
 import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { currentMonthKey, hebrewMonthLabel, formatDate } from '@/lib/date-utils'
@@ -75,7 +76,7 @@ export default async function DashboardPage() {
                     </span>
                   )}
                   <span className="text-sm tabular-nums text-muted-foreground">
-                    {s.totalVolume.toFixed(0)} ק״ג
+                    {s.totalVolume.toFixed(0)} {volumeUnit(s.exercise.equipment)}
                   </span>
                 </div>
               </div>

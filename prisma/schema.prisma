@@ -101,6 +101,13 @@ model Exercise {
   // instead of by name.
   externalId Int?     @unique
   isActive   Boolean  @default(true)
+  // What the exercise is performed with - decides how a set is entered
+  // (weight ladder, reps only, band colors) and how records are compared.
+  // Null = not assigned yet: free weight entry in 2.5kg steps, as before.
+  equipment  EquipmentType?
+  // BAND exercises only: true when the band helps (e.g. assisted push-ups),
+  // so a lighter band is the harder performance
+  bandAssists Boolean @default(false)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -108,6 +115,16 @@ model Exercise {
   keyExerciseSlots      MonthlyKeyExercise[]
   dailyKeyExerciseSlots DailyKeyExercise[]
   workoutSessions       WorkoutSession[]
+}
+
+enum EquipmentType {
+  BARBELL_OLYMPIC
+  BARBELL_SHORT
+  DUMBBELL
+  KETTLEBELL
+  CABLE
+  BODYWEIGHT
+  BAND
 }
 
 model Benchmark {
@@ -219,7 +236,13 @@ model WorkoutSet {
   weight    Float
   reps      Int
   volume    Float
+  // The number records are compared by: estimated 1RM for weighted sets,
+  // reps for bodyweight sets, band difficulty then reps for band sets
+  // (see setScore in src/lib/equipment.ts)
   oneRepMax Float
+  // Band colors used in this set (BAND exercises only) - keys from BANDS in
+  // src/lib/equipment.ts
+  bands     String[] @default([])
 
   session WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 

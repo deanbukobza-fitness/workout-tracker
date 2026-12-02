@@ -4,13 +4,21 @@ import { useState, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import ConfettiCannon from '@/components/shared/ConfettiCannon'
 import YouTubeEmbed from '@/components/shared/YouTubeEmbed'
 import type { PersonalBest } from '@/lib/personal-best'
 import { assignLevel, getEncouragementMessage, type BenchmarkData } from '@/lib/level-utils'
 import { getSetEncouragement } from '@/lib/encouragement'
-import { ChevronDown, ChevronUp, ChevronRight, Plus, Minus, Trophy, Check } from 'lucide-react'
+import { ChevronDown, ChevronUp, ChevronRight, Trophy, Check } from 'lucide-react'
+import SetInput from '@/components/logging/SetInput'
+import {
+  defaultWeight,
+  formatPerformance,
+  kindOf,
+  snapWeight,
+  type Equipment,
+  type SetPerformance,
+} from '@/lib/equipment'
 
 const TOTAL_SETS = 3
 
@@ -19,11 +27,13 @@ interface SetData {
   weight: number
   reps: number
   volume: number
+  bands: string[]
 }
 
 interface Props {
   sessionId: string
   exerciseName: string
+  equipment: Equipment | null
   youtubeUrl?: string | null
   benchmarks: BenchmarkData[]
   bodyweightKg: number | null
@@ -38,6 +48,7 @@ interface Props {
 export default function KeyExerciseLogger({
   sessionId,
   exerciseName,
+  equipment,
   youtubeUrl,
   benchmarks,
   bodyweightKg,
@@ -50,8 +61,14 @@ export default function KeyExerciseLogger({
 }: Props) {
   const router = useRouter()
   const [sets, setSets] = useState<SetData[]>(initialSets)
-  const [weight, setWeight] = useState(personalBest?.weight ?? 20)
-  const [reps, setReps] = useState(personalBest?.reps ?? 10)
+  const kind = kindOf(equipment)
+  // Start from her best set, so most of the time she only confirms or nudges it
+  const [entry, setEntry] = useState<SetPerformance>({
+    weight: kind === 'WEIGHT' ? snapWeight(equipment, personalBest?.weight ?? defaultWeight(equipment)) : 0,
+    reps: personalBest?.reps ?? 10,
+    bands: personalBest?.bands ?? [],
+  })
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [showVideo, setShowVideo] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -62,20 +79,35 @@ export default function KeyExerciseLogger({
   const finished = sets.length >= TOTAL_SETS
 
   const level = useMemo(
-    () => (finished ? assignLevel(estimated1RM, benchmarks, bodyweightKg, ageYears) : null),
-    [finished, estimated1RM, benchmarks, bodyweightKg, ageYears]
+    // Levels are kg thresholds, so they only mean something for weighted work
+    () =>
+      finished && kind === 'WEIGHT'
+        ? assignLevel(estimated1RM, benchmarks, bodyweightKg, ageYears)
+        : null,
+    [finished, kind, estimated1RM, benchmarks, bodyweightKg, ageYears]
   )
 
   const saveSet = useCallback(async () => {
-    if (loading || weight <= 0 || reps <= 0 || finished) return
+    if (loading || finished) return
+    const set = { ...entry, weight: kind === 'WEIGHT' ? snapWeight(equipment, entry.weight) : 0 }
+    if (set.reps <= 0 || (kind === 'WEIGHT' && set.weight <= 0)) return
+    if (kind === 'BAND' && set.bands.length === 0) {
+      setError('בחרי גומייה')
+      return
+    }
+    setError(null)
     setLoading(true)
     try {
       const res = await fetch(`/api/sessions/${sessionId}/sets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ weight, reps }),
+        body: JSON.stringify(set),
       })
       const data = await res.json()
+      if (!res.ok) {
+        setError(data.error ?? 'השמירה נכשלה, נסי שוב')
+        return
+      }
 
       setSets((prev) => [
         ...prev,
@@ -84,6 +116,7 @@ export default function KeyExerciseLogger({
           weight: data.set.weight,
           reps: data.set.reps,
           volume: data.set.volume,
+          bands: data.set.bands,
         },
       ])
       setEstimated1RM(data.session.estimated1RM)
@@ -94,11 +127,11 @@ export default function KeyExerciseLogger({
     } finally {
       setLoading(false)
     }
-  }, [loading, weight, reps, finished, sessionId])
+  }, [loading, entry, kind, equipment, finished, sessionId])
 
   if (finished) {
     return (
-      <div className="max-w-xl mx-auto px-5 pt-10 pb-6 space-y-5 text-center">
+      <div className="w-full max-w-xl mx-auto px-5 pt-10 pb-6 space-y-5 text-center">
         <ConfettiCannon fire={isRepMaxPR} />
 
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-primary">
@@ -139,7 +172,7 @@ export default function KeyExerciseLogger({
   }
 
   return (
-    <div className="max-w-xl mx-auto px-5 pt-8 pb-6 space-y-6">
+    <div className="w-full max-w-xl mx-auto px-5 pt-8 pb-6 space-y-6">
       {backHref && (
         <Link
           href={backHref}
@@ -174,7 +207,7 @@ export default function KeyExerciseLogger({
             השיא שלך בתרגיל הזה
           </div>
           <div className="text-2xl font-semibold text-pr-foreground tabular-nums">
-            {personalBest.weight} ק״ג × {personalBest.reps} חזרות
+            {formatPerformance(equipment, personalBest)}
           </div>
           <div className="text-xs text-muted-foreground mt-1">{personalBest.date}</div>
         </div>
@@ -203,66 +236,16 @@ export default function KeyExerciseLogger({
         </div>
       )}
 
-      <div className="flex gap-4 items-end">
-        <div className="flex-1">
-          <label className="text-sm text-muted-foreground mb-1 block text-center">משקל (ק״ג)</label>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-12 w-12 shrink-0 rounded-xl"
-              onClick={() => setWeight((w) => Math.max(0, Math.round((w - 2.5) * 10) / 10))}
-            >
-              <Minus size={16} />
-            </Button>
-            <Input
-              type="number"
-              value={weight}
-              onChange={(e) => setWeight(Number(e.target.value))}
-              className="text-center text-xl font-semibold tabular-nums h-12 rounded-xl"
-              min={0}
-              step={2.5}
-            />
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-12 w-12 shrink-0 rounded-xl"
-              onClick={() => setWeight((w) => Math.round((w + 2.5) * 10) / 10)}
-            >
-              <Plus size={16} />
-            </Button>
-          </div>
-        </div>
+      <SetInput
+        equipment={equipment}
+        value={entry}
+        onChange={(next) => {
+          setEntry(next)
+          setError(null)
+        }}
+      />
 
-        <div className="flex-1">
-          <label className="text-sm text-muted-foreground mb-1 block text-center">חזרות</label>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-12 w-12 shrink-0 rounded-xl"
-              onClick={() => setReps((r) => Math.max(1, r - 1))}
-            >
-              <Minus size={16} />
-            </Button>
-            <Input
-              type="number"
-              value={reps}
-              onChange={(e) => setReps(Number(e.target.value))}
-              className="text-center text-xl font-semibold tabular-nums h-12 rounded-xl"
-              min={1}
-            />
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-12 w-12 shrink-0 rounded-xl"
-              onClick={() => setReps((r) => r + 1)}
-            >
-              <Plus size={16} />
-            </Button>
-          </div>
-        </div>
-      </div>
+      {error && <p className="text-center text-sm text-destructive">{error}</p>}
 
       <Button size="lg" onClick={saveSet} disabled={loading} className="w-full h-14 text-base">
         {loading ? 'שומרת...' : 'שמרי סט'}

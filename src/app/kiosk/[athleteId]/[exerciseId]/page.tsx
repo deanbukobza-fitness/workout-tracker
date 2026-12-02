@@ -43,12 +43,13 @@ export default async function KioskExercisePage({ params }: Params) {
     })
   }
 
-  const personalBest = await getPersonalBest(athleteId, exerciseId, workoutSession.id)
+  const personalBest = await getPersonalBest(athleteId, exercise, workoutSession.id)
 
   return (
     <KeyExerciseLogger
       sessionId={workoutSession.id}
       exerciseName={exercise.name}
+      equipment={exercise.equipment}
       youtubeUrl={exercise.youtubeUrl}
       benchmarks={exercise.benchmarks}
       bodyweightKg={athlete.bodyweightKg}
@@ -58,6 +59,7 @@ export default async function KioskExercisePage({ params }: Params) {
         weight: s.weight,
         reps: s.reps,
         volume: s.volume,
+        bands: s.bands,
       }))}
       initialEstimated1RM={workoutSession.estimated1RM}
       personalBest={personalBest}

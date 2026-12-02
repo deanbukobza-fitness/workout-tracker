@@ -31,7 +31,7 @@ export default async function KioskAthletePage({ params }: Params) {
         חזרה לבחירת מתאמנת
       </Link>
 
-      <h1 className="text-2xl font-semibold text-center mb-2">היי {athlete.name}!</h1>
+      <h1 className="text-2xl font-semibold text-center mb-2">היי {athlete.name.trim().split(/\s+/)[0]}!</h1>
       <p className="text-center text-muted-foreground mb-8">איזה תרגיל מתחילות?</p>
 
       {keyExercises.length === 0 ? (
