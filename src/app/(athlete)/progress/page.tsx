@@ -2,7 +2,7 @@ import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
 import { BarChart2 } from 'lucide-react'
-import { kindOf } from '@/lib/equipment'
+import { primaryKind } from '@/lib/equipment'
 
 export default async function ProgressPage() {
   const session = await getSession()
@@ -40,7 +40,7 @@ export default async function ProgressPage() {
           {logged.map((l) => {
             const ex = exerciseMap[l.exerciseId]
             if (!ex) return null
-            const kind = kindOf(ex.equipment)
+            const kind = primaryKind(ex)
             const best = l._max.estimated1RM ?? 0
             return (
               <Link

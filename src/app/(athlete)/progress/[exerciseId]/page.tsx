@@ -3,7 +3,16 @@ import { prisma } from '@/lib/prisma'
 import { redirect } from 'next/navigation'
 import { assignLevel, computeDistribution } from '@/lib/level-utils'
 import { ageFromBirthDate, formatDate } from '@/lib/date-utils'
-import { formatPerformance, kindOf, kindOfSet, setScore, setVolume } from '@/lib/equipment'
+import {
+  equipmentShortLabel,
+  formatPerformance,
+  kindOfSet,
+  primaryKind,
+  recordGroup,
+  setScore,
+  setVolume,
+  type SetPerformance,
+} from '@/lib/equipment'
 import LevelIndicator from '@/components/progress/LevelIndicator'
 import ProgressCharts from '@/components/progress/ProgressCharts'
 import Link from 'next/link'
@@ -31,22 +40,36 @@ export default async function ExerciseProgressPage({ params }: Params) {
   })
   const myAge = me?.birthDate ? ageFromBirthDate(me.birthDate) : null
 
-  const kind = kindOf(exercise.equipment)
-  const score = (s: { weight: number; reps: number; bands: string[] }) =>
-    setScore(exercise.equipment, exercise.bandAssists, s)
+  const score = (s: SetPerformance) => setScore(exercise, s)
+  const group = (s: SetPerformance) => recordGroup(exercise, s)
 
-  // My sessions - only sets of the exercise's current kind, with volume and
-  // best score worked out from the sets themselves, so kg history from
-  // before an exercise became bodyweight/band work doesn't mix into reps
-  const mySessions = (
-    await prisma.workoutSession.findMany({
-      where: { userId: session.user.id, exerciseId },
-      include: { sets: { orderBy: { setNumber: 'asc' } } },
-      orderBy: { loggedAt: 'asc' },
-    })
-  )
+  const allSessions = await prisma.workoutSession.findMany({
+    where: { userId: session.user.id, exerciseId },
+    include: { sets: { orderBy: { setNumber: 'asc' } } },
+    orderBy: { loggedAt: 'asc' },
+  })
+
+  // Records are kept per group (kind of work, and per equipment unless the
+  // exercise compares by total load). The page follows the group of her
+  // latest set - what she's doing now - and lists her record in every group.
+  const allSets = allSessions.flatMap((s) => s.sets.map((set) => ({ ...set, loggedAt: s.loggedAt })))
+  const latestSet = allSets[allSets.length - 1]
+  const focusGroup = latestSet ? group(latestSet) : null
+  const kind = latestSet ? kindOfSet(latestSet) : primaryKind(exercise)
+
+  const recordsByGroup = new Map<string, (typeof allSets)[number]>()
+  for (const set of allSets) {
+    const current = recordsByGroup.get(group(set))
+    if (!current || score(set) >= score(current)) recordsByGroup.set(group(set), set)
+  }
+  const records = Array.from(recordsByGroup.entries())
+
+  // My sessions - only sets in the focused group, with volume and best score
+  // worked out from the sets themselves, so kg history never mixes into reps
+  // and dumbbells never mix into a bar
+  const mySessions = allSessions
     .map((s) => {
-      const sets = s.sets.filter((set) => kindOfSet(set) === kind)
+      const sets = s.sets.filter((set) => group(set) === focusGroup)
       const bestSet = sets.reduce<(typeof sets)[number] | null>(
         (best, set) => (!best || score(set) > score(best) ? set : best),
         null
@@ -55,14 +78,19 @@ export default async function ExerciseProgressPage({ params }: Params) {
         ...s,
         sets,
         bestSet,
-        totalVolume: sets.reduce((sum, set) => sum + setVolume(exercise.equipment, set), 0),
+        totalVolume: sets.reduce((sum, set) => sum + setVolume(exercise, set), 0),
         estimated1RM: bestSet ? score(bestSet) : 0,
       }
     })
     .filter((s) => s.bestSet)
 
   const myBest1RM = mySessions.length > 0 ? Math.max(...mySessions.map((s) => s.estimated1RM)) : 0
-  const myBestSession = mySessions.find((s) => s.estimated1RM === myBest1RM)
+  // Levels are kg thresholds for the exercise's main equipment
+  const showLevel =
+    kind === 'WEIGHT' &&
+    (exercise.compareByTotal ||
+      !latestSet?.equipment ||
+      latestSet.equipment === exercise.equipment[0])
   const myLevel = assignLevel(myBest1RM, exercise.benchmarks, me?.bodyweightKg, myAge)
 
   // Studio distribution
@@ -107,25 +135,38 @@ export default async function ExerciseProgressPage({ params }: Params) {
       <h1 className="text-2xl font-semibold">{exercise.name}</h1>
 
       {/* Level indicator - levels are kg thresholds, so weighted work only */}
-      {kind === 'WEIGHT' ? (
+      {showLevel && (
         <LevelIndicator
           myLevel={myLevel}
           myBest1RM={myBest1RM}
           distribution={distribution}
           totalStudioAthletes={athletes.length}
         />
-      ) : (
-        myBestSession?.bestSet && (
-          <div className="rounded-2xl border border-pr/40 bg-pr-soft px-5 py-4 text-center">
-            <div className="text-xs text-muted-foreground mb-1">השיא שלך בתרגיל הזה</div>
-            <div className="text-xl font-semibold text-pr-foreground">
-              {formatPerformance(exercise.equipment, myBestSession.bestSet)}
-            </div>
-            <div className="text-xs text-muted-foreground mt-1">
-              {formatDate(myBestSession.loggedAt)}
-            </div>
+      )}
+
+      {records.length > 0 && (
+        <div className="rounded-2xl border border-pr/40 bg-pr-soft px-5 py-4">
+          <div className="text-xs text-muted-foreground mb-2 text-center">
+            {records.length > 1 ? 'השיאים שלך בתרגיל הזה' : 'השיא שלך בתרגיל הזה'}
           </div>
-        )
+          <div className="space-y-2">
+            {records.map(([key, set]) => (
+              <div key={key} className="flex items-center justify-between gap-3">
+                <span className="text-lg font-semibold text-pr-foreground">
+                  {formatPerformance(set)}
+                  {records.length > 1 && set.equipment && (
+                    <span className="ms-1.5 text-sm font-normal text-muted-foreground">
+                      · {equipmentShortLabel(set.equipment)}
+                    </span>
+                  )}
+                </span>
+                <span className="text-xs text-muted-foreground shrink-0">
+                  {formatDate(set.loggedAt)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       {kind === 'BAND' ? (
@@ -143,7 +184,7 @@ export default async function ExerciseProgressPage({ params }: Params) {
                   <div key={s.id} className="flex items-center justify-between px-5 py-3 text-sm">
                     <span className="text-muted-foreground">{formatDate(s.loggedAt)}</span>
                     <span className="font-medium">
-                      {formatPerformance(exercise.equipment, s.bestSet!)}
+                      {formatPerformance(s.bestSet!)}
                     </span>
                   </div>
                 ))}

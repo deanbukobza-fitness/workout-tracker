@@ -11,32 +11,51 @@ export type Equipment =
   | 'BODYWEIGHT'
   | 'BAND'
 
-export const EQUIPMENT_OPTIONS: { value: Equipment; label: string }[] = [
-  { value: 'BARBELL_OLYMPIC', label: 'מוט אולימפי' },
-  { value: 'BARBELL_SHORT', label: 'מוט קצר (10 ק״ג)' },
-  { value: 'DUMBBELL', label: 'משקולות יד' },
-  { value: 'KETTLEBELL', label: 'קטלבל' },
-  { value: 'CABLE', label: 'פולי' },
-  { value: 'BODYWEIGHT', label: 'משקל גוף' },
-  { value: 'BAND', label: 'גומיות' },
+export const EQUIPMENT_OPTIONS: { value: Equipment; label: string; short: string }[] = [
+  { value: 'DUMBBELL', label: 'משקולות יד', short: 'משקולות יד' },
+  { value: 'BARBELL_SHORT', label: 'מוט קצר (10 ק״ג)', short: 'מוט קצר' },
+  { value: 'BARBELL_OLYMPIC', label: 'מוט אולימפי', short: 'מוט אולימפי' },
+  { value: 'KETTLEBELL', label: 'קטלבל', short: 'קטלבל' },
+  { value: 'CABLE', label: 'פולי', short: 'פולי' },
+  { value: 'BODYWEIGHT', label: 'משקל גוף', short: 'משקל גוף' },
+  { value: 'BAND', label: 'גומיות', short: 'גומיות' },
 ]
 
 export function isEquipment(value: unknown): value is Equipment {
   return EQUIPMENT_OPTIONS.some((o) => o.value === value)
 }
 
-export function equipmentLabel(equipment: Equipment | null | undefined): string {
-  return EQUIPMENT_OPTIONS.find((o) => o.value === equipment)?.label ?? 'לא שויך'
+// Known values only, without duplicates, in the order given
+export function normalizeEquipmentList(value: unknown): Equipment[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((v, i): v is Equipment => isEquipment(v) && value.indexOf(v) === i)
 }
 
-// How a set of this equipment is entered and compared: by weight, by reps
-// alone, or by band color. Unassigned exercises behave as weighted.
+export function equipmentShortLabel(equipment: Equipment): string {
+  return EQUIPMENT_OPTIONS.find((o) => o.value === equipment)?.short ?? ''
+}
+
+// The settings of an exercise that decide how its sets are entered and compared
+export interface ExerciseEquipment {
+  equipment: Equipment[]
+  bandAssists: boolean
+  compareByTotal: boolean
+}
+
+// How a set is entered and compared: by weight, by reps alone, or by band.
+// No equipment (unassigned exercise) behaves as weighted.
 export type SetKind = 'WEIGHT' | 'BODYWEIGHT' | 'BAND'
 
 export function kindOf(equipment: Equipment | null | undefined): SetKind {
   if (equipment === 'BODYWEIGHT') return 'BODYWEIGHT'
   if (equipment === 'BAND') return 'BAND'
   return 'WEIGHT'
+}
+
+// The kind an exercise is shown as where a single answer is needed (lists,
+// charts, levels): that of its first option
+export function primaryKind(exercise: { equipment: Equipment[] }): SetKind {
+  return kindOf(exercise.equipment[0])
 }
 
 // ─── Weights ──────────────────────────────────────────────────────────────────
@@ -121,7 +140,8 @@ export function weightFieldLabel(equipment: Equipment | null | undefined): strin
 // ─── Bands ────────────────────────────────────────────────────────────────────
 
 // The studio's resistance bands, lightest to strongest. A combination's
-// strength is the sum of its bands' ranks.
+// strength is the sum of its bands' ranks - so red + purple (4) is more
+// band than red + black (3).
 export const BANDS = [
   { key: 'red', label: 'אדומה', rank: 1, color: '#c0392b' },
   { key: 'black', label: 'שחורה', rank: 2, color: '#2b2b2b' },
@@ -129,12 +149,19 @@ export const BANDS = [
   { key: 'green', label: 'ירוקה', rank: 4, color: '#3f8f5a' },
 ] as const
 
+// Stored in place of colors for an assisted exercise done without any band -
+// the hardest level
+export const NO_BAND = 'none'
+
 const MAX_BAND_STRENGTH = BANDS.reduce((sum, b) => sum + b.rank, 0)
 
-// Known band keys only, without duplicates, strongest first
+// Known band keys only, without duplicates, strongest first. "No band" can't
+// be combined with a band.
 export function normalizeBands(bands: unknown): string[] {
   if (!Array.isArray(bands)) return []
-  return [...BANDS].reverse().filter((b) => bands.includes(b.key)).map((b) => b.key)
+  const colors = [...BANDS].reverse().filter((b) => bands.includes(b.key)).map((b) => b.key)
+  if (colors.length > 0) return colors
+  return bands.includes(NO_BAND) ? [NO_BAND] : []
 }
 
 function bandStrength(bands: string[]): number {
@@ -142,7 +169,9 @@ function bandStrength(bands: string[]): number {
 }
 
 export function bandsLabel(bands: string[]): string {
-  const labels = normalizeBands(bands).map((key) => BANDS.find((b) => b.key === key)!.label)
+  const normalized = normalizeBands(bands)
+  if (normalized[0] === NO_BAND) return 'בלי גומייה'
+  const labels = normalized.map((key) => BANDS.find((b) => b.key === key)!.label)
   return `גומייה ${labels.join(' + ')}`
 }
 
@@ -152,41 +181,71 @@ export interface SetPerformance {
   weight: number
   reps: number
   bands: string[]
+  equipment: Equipment | null
 }
 
 // Which kind a stored set is, from its own data - so a set logged before its
 // exercise was given (or changed) an equipment type is never compared against
 // sets of another kind.
-export function kindOfSet(set: { weight: number; bands: string[] }): SetKind {
+export function kindOfSet(set: { weight: number; bands: string[]; equipment?: Equipment | null }): SetKind {
+  if (set.equipment) return kindOf(set.equipment)
   if (set.bands.length > 0) return 'BAND'
   return set.weight > 0 ? 'WEIGHT' : 'BODYWEIGHT'
 }
 
-// The single number records are compared by. Weighted: estimated 1RM.
-// Bodyweight: reps. Bands: how hard the band makes it first, reps second.
-export function setScore(
-  equipment: Equipment | null | undefined,
-  bandAssists: boolean,
-  set: SetPerformance
-): number {
-  const kind = kindOf(equipment)
+// The equipment a stored set counts as. Sets logged before equipment was
+// recorded count as the exercise's first weighted option.
+function effectiveEquipment(exercise: ExerciseEquipment, set: SetPerformance): Equipment | null {
+  if (set.equipment) return set.equipment
+  if (kindOfSet(set) !== 'WEIGHT') return null
+  return exercise.equipment.find((e) => kindOf(e) === 'WEIGHT') ?? null
+}
+
+// Key for "sets done with this equipment" - "FREE" for an unassigned exercise
+export function equipmentKey(exercise: ExerciseEquipment, set: SetPerformance): string {
+  return effectiveEquipment(exercise, set) ?? (kindOfSet(set) === 'WEIGHT' ? 'FREE' : kindOfSet(set))
+}
+
+// Sets are only compared within the same group: one per kind of non-weighted
+// work, and for weighted work one per equipment - or a single group when the
+// exercise compares by total load.
+export function recordGroup(exercise: ExerciseEquipment, set: SetPerformance): string {
+  const kind = kindOfSet(set)
+  if (kind !== 'WEIGHT') return kind
+  if (exercise.compareByTotal) return 'WEIGHT'
+  return `WEIGHT:${effectiveEquipment(exercise, set) ?? 'FREE'}`
+}
+
+// The weight a set counts as: two dumbbells add up when comparing by total.
+// Only sets recorded as dumbbells are doubled - older sets have no recorded
+// equipment and count at face value.
+function load(exercise: ExerciseEquipment, set: SetPerformance): number {
+  const doubled = exercise.compareByTotal && set.equipment === 'DUMBBELL'
+  return doubled ? set.weight * 2 : set.weight
+}
+
+// The single number records are compared by, within a record group.
+// Weighted: estimated 1RM. Bodyweight: reps. Bands: how hard the band makes
+// it first, reps second.
+export function setScore(exercise: ExerciseEquipment, set: SetPerformance): number {
+  const kind = kindOfSet(set)
   if (kind === 'BODYWEIGHT') return set.reps
   if (kind === 'BAND') {
     const strength = bandStrength(set.bands)
-    const difficulty = bandAssists ? MAX_BAND_STRENGTH + 1 - strength : strength
+    const difficulty = exercise.bandAssists ? MAX_BAND_STRENGTH + 1 - strength : strength
     return difficulty * 1000 + set.reps
   }
-  return brzycki1RM(set.weight, set.reps)
+  return brzycki1RM(load(exercise, set), set.reps)
 }
 
 // What a session's "volume" counts: kg lifted for weighted sets, total reps
 // otherwise
-export function setVolume(equipment: Equipment | null | undefined, set: SetPerformance): number {
-  return kindOf(equipment) === 'WEIGHT' ? set.weight * set.reps : set.reps
+export function setVolume(exercise: ExerciseEquipment, set: SetPerformance): number {
+  return kindOfSet(set) === 'WEIGHT' ? load(exercise, set) * set.reps : set.reps
 }
 
-export function volumeUnit(equipment: Equipment | null | undefined): string {
-  return kindOf(equipment) === 'WEIGHT' ? 'ק״ג' : 'חזרות'
+export function volumeUnit(exercise: { equipment: Equipment[] }): string {
+  return primaryKind(exercise) === 'WEIGHT' ? 'ק״ג' : 'חזרות'
 }
 
 function formatKg(weight: number): string {
@@ -194,10 +253,10 @@ function formatKg(weight: number): string {
 }
 
 // A set as shown to the athlete, e.g. "40 ק״ג × 10 חזרות"
-export function formatPerformance(equipment: Equipment | null | undefined, set: SetPerformance): string {
+export function formatPerformance(set: SetPerformance): string {
   const kind = kindOfSet(set)
   if (kind === 'BODYWEIGHT') return `${set.reps} חזרות`
   if (kind === 'BAND') return `${bandsLabel(set.bands)} × ${set.reps} חזרות`
-  const perHand = equipment === 'DUMBBELL' ? ' בכל יד' : ''
+  const perHand = set.equipment === 'DUMBBELL' ? ' בכל יד' : ''
   return `${formatKg(set.weight)} ק״ג${perHand} × ${set.reps} חזרות`
 }

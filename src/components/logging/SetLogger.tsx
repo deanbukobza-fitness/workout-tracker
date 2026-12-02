@@ -6,14 +6,16 @@ import { Button } from '@/components/ui/button'
 import ConfettiCannon from '@/components/shared/ConfettiCannon'
 import YouTubeEmbed from '@/components/shared/YouTubeEmbed'
 import { ChevronDown, ChevronUp, Flame, Plus, CheckCircle, Trophy } from 'lucide-react'
-import SetInput from '@/components/logging/SetInput'
+import SetInput, { initialEntry } from '@/components/logging/SetInput'
+import type { ExerciseHistory } from '@/lib/personal-best'
 import {
-  bandsLabel,
-  defaultWeight,
+  formatPerformance,
   kindOf,
+  primaryKind,
   snapWeight,
   volumeUnit,
   type Equipment,
+  type ExerciseEquipment,
   type SetPerformance,
 } from '@/lib/equipment'
 
@@ -23,6 +25,7 @@ interface SetData {
   reps: number
   volume: number
   bands: string[]
+  equipment: Equipment | null
 }
 
 interface SessionState {
@@ -34,20 +37,19 @@ interface SessionState {
 interface Props {
   sessionId: string
   exerciseName: string
-  equipment: Equipment | null
+  exercise: ExerciseEquipment
+  history: ExerciseHistory
   youtubeUrl?: string | null
 }
 
-export default function SetLogger({ sessionId, exerciseName, equipment, youtubeUrl }: Props) {
+export default function SetLogger({ sessionId, exerciseName, exercise, history, youtubeUrl }: Props) {
   const router = useRouter()
   const [sets, setSets] = useState<SetData[]>([])
+  const [entry, setEntry] = useState<SetPerformance>(() => initialEntry(exercise, history))
+  const { equipment } = entry
   const kind = kindOf(equipment)
-  const unit = volumeUnit(equipment)
-  const [entry, setEntry] = useState<SetPerformance>({
-    weight: kind === 'WEIGHT' ? defaultWeight(equipment) : 0,
-    reps: 10,
-    bands: [],
-  })
+  const weighted = primaryKind(exercise) === 'WEIGHT'
+  const unit = volumeUnit(exercise)
   const [error, setError] = useState<string | null>(null)
   const [sessionState, setSessionState] = useState<SessionState | null>(null)
   const [firePR, setFirePR] = useState(false)
@@ -84,6 +86,7 @@ export default function SetLogger({ sessionId, exerciseName, equipment, youtubeU
         reps: data.set.reps,
         volume: data.set.volume,
         bands: data.set.bands,
+        equipment: data.set.equipment,
       }])
       setSessionState(data.session)
     } finally {
@@ -144,24 +147,16 @@ export default function SetLogger({ sessionId, exerciseName, equipment, youtubeU
               <thead className="bg-muted text-muted-foreground">
                 <tr>
                   <th className="p-2 text-center font-medium">סט</th>
-                  {kind === 'WEIGHT' && <th className="p-2 text-center font-medium">משקל (ק״ג)</th>}
-                  {kind === 'BAND' && <th className="p-2 text-center font-medium">גומייה</th>}
-                  <th className="p-2 text-center font-medium">חזרות</th>
-                  {kind === 'WEIGHT' && <th className="p-2 text-center font-medium">נפח</th>}
+                  <th className="p-2 text-center font-medium">ביצוע</th>
+                  {weighted && <th className="p-2 text-center font-medium">נפח</th>}
                 </tr>
               </thead>
               <tbody>
                 {sets.map((s) => (
                   <tr key={s.setNumber} className="border-t border-border">
                     <td className="p-2 text-center">{s.setNumber}</td>
-                    {kind === 'WEIGHT' && <td className="p-2 text-center font-medium">{s.weight}</td>}
-                    {kind === 'BAND' && (
-                      <td className="p-2 text-center font-medium">
-                        {bandsLabel(s.bands).replace('גומייה ', '')}
-                      </td>
-                    )}
-                    <td className="p-2 text-center">{s.reps}</td>
-                    {kind === 'WEIGHT' && (
+                    <td className="p-2 text-center font-medium">{formatPerformance(s)}</td>
+                    {weighted && (
                       <td className="p-2 text-center text-muted-foreground">{s.volume}</td>
                     )}
                   </tr>
@@ -176,7 +171,7 @@ export default function SetLogger({ sessionId, exerciseName, equipment, youtubeU
           <div className="flex items-center justify-between rounded-lg p-3 transition-colors bg-muted">
             <span className="text-sm text-muted-foreground flex items-center gap-1">
               <Flame size={14} />
-              {kind === 'WEIGHT' ? 'נפח כולל' : 'סך הכל'}
+              {weighted ? 'נפח כולל' : 'סך הכל'}
             </span>
             <span className="font-bold text-lg">
               {totalVolume.toFixed(0)} {unit}
@@ -184,7 +179,7 @@ export default function SetLogger({ sessionId, exerciseName, equipment, youtubeU
           </div>
         )}
 
-        {sessionState && kind === 'WEIGHT' && (
+        {sessionState && weighted && (
           <div className="text-xs text-muted-foreground text-center">
             1RM משוערת: {sessionState.estimated1RM.toFixed(1)} ק״ג
           </div>
@@ -194,7 +189,8 @@ export default function SetLogger({ sessionId, exerciseName, equipment, youtubeU
       {/* Fixed input panel */}
       <div className="fixed bottom-16 right-0 left-0 bg-card border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <SetInput
-          equipment={equipment}
+          exercise={exercise}
+          history={history}
           value={entry}
           onChange={(next) => {
             setEntry(next)

@@ -7,7 +7,7 @@ import SyncExerciseCatalogButton from './SyncExerciseCatalogButton'
 import InitBenchmarkLevelsButton from './InitBenchmarkLevelsButton'
 import ToggleActiveButton from './ToggleActiveButton'
 import EquipmentSelect from './EquipmentSelect'
-import { kindOf } from '@/lib/equipment'
+import { primaryKind } from '@/lib/equipment'
 
 export default async function AdminExercisesPage({
   searchParams,
@@ -21,7 +21,7 @@ export default async function AdminExercisesPage({
 
   const [exercises, activeCount, hiddenCount, unassignedCount] = await Promise.all([
     prisma.exercise.findMany({
-      where: { isActive: !showHidden, ...(showUnassigned ? { equipment: null } : {}) },
+      where: { isActive: !showHidden, ...(showUnassigned ? { equipment: { isEmpty: true } } : {}) },
       include: {
         benchmarks: { orderBy: { levelOrder: 'asc' } },
         _count: { select: { workoutSessions: true } },
@@ -30,7 +30,7 @@ export default async function AdminExercisesPage({
     }),
     prisma.exercise.count({ where: { isActive: true } }),
     prisma.exercise.count({ where: { isActive: false } }),
-    prisma.exercise.count({ where: { isActive: true, equipment: null } }),
+    prisma.exercise.count({ where: { isActive: true, equipment: { isEmpty: true } } }),
   ])
 
   return (
@@ -97,14 +97,15 @@ export default async function AdminExercisesPage({
                 )}
                 <div className="mt-2">
                   <EquipmentSelect
-                    key={`${ex.id}-${ex.equipment}-${ex.bandAssists}`}
+                    key={`${ex.id}-${ex.equipment.join()}-${ex.bandAssists}-${ex.compareByTotal}`}
                     exerciseId={ex.id}
                     equipment={ex.equipment}
                     bandAssists={ex.bandAssists}
+                    compareByTotal={ex.compareByTotal}
                   />
                 </div>
                 {/* Levels are kg thresholds - meaningless for reps or bands */}
-                {kindOf(ex.equipment) === 'WEIGHT' && ex.benchmarks.length > 0 && (
+                {primaryKind(ex) === 'WEIGHT' && ex.benchmarks.length > 0 && (
                   <div className="flex gap-1 mt-2 flex-wrap">
                     {ex.benchmarks.map((b) => (
                       <span

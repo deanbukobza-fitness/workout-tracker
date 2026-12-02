@@ -2,7 +2,7 @@ import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { redirect } from 'next/navigation'
 import { todayDateOnly, ageFromBirthDate } from '@/lib/date-utils'
-import { getPersonalBest } from '@/lib/personal-best'
+import { getExerciseHistory } from '@/lib/personal-best'
 import KeyExerciseLogger from '@/components/logging/KeyExerciseLogger'
 
 type Params = { params: Promise<{ exerciseId: string }> }
@@ -41,13 +41,18 @@ export default async function TodayKeyExercisePage({ params }: Params) {
     })
   }
 
-  const personalBest = await getPersonalBest(session.user.id, exercise, workoutSession.id)
+  const history = await getExerciseHistory(session.user.id, exercise, workoutSession.id)
 
   return (
     <KeyExerciseLogger
       sessionId={workoutSession.id}
       exerciseName={exercise.name}
-      equipment={exercise.equipment}
+      exercise={{
+        equipment: exercise.equipment,
+        bandAssists: exercise.bandAssists,
+        compareByTotal: exercise.compareByTotal,
+      }}
+      history={history}
       youtubeUrl={exercise.youtubeUrl}
       benchmarks={exercise.benchmarks}
       bodyweightKg={me?.bodyweightKg ?? null}
@@ -58,9 +63,9 @@ export default async function TodayKeyExercisePage({ params }: Params) {
         reps: s.reps,
         volume: s.volume,
         bands: s.bands,
+        equipment: s.equipment,
       }))}
       initialEstimated1RM={workoutSession.estimated1RM}
-      personalBest={personalBest}
       backHref="/log/today"
     />
   )

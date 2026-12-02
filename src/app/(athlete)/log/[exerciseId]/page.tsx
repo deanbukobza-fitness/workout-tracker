@@ -2,6 +2,7 @@ import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { redirect } from 'next/navigation'
 import SetLogger from '@/components/logging/SetLogger'
+import { getExerciseHistory } from '@/lib/personal-best'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 
@@ -27,6 +28,8 @@ export default async function LogExercisePage({ params }: Params) {
     },
   })
 
+  const history = await getExerciseHistory(session.user.id, exercise, workoutSession.id)
+
   return (
     <div className="max-w-xl mx-auto">
       {/* Back nav */}
@@ -50,7 +53,12 @@ export default async function LogExercisePage({ params }: Params) {
       <SetLogger
         sessionId={workoutSession.id}
         exerciseName={exercise.name}
-        equipment={exercise.equipment}
+        exercise={{
+          equipment: exercise.equipment,
+          bandAssists: exercise.bandAssists,
+          compareByTotal: exercise.compareByTotal,
+        }}
+        history={history}
         youtubeUrl={exercise.youtubeUrl}
       />
     </div>
