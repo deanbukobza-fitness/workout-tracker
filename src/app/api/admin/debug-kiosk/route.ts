@@ -9,7 +9,7 @@ import { boostFetch, jerusalemNow, isCancelledStatus, type BoostClass } from '@/
 // Read-only. Remove once the kiosk roster is confirmed working.
 export async function GET(req: NextRequest) {
   const session = await getSession()
-  if (!session || session.user.role !== 'ADMIN') {
+  if (!session || (session.user.role !== 'ADMIN' && session.user.role !== 'KIOSK')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
