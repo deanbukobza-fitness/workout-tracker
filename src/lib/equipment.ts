@@ -8,6 +8,7 @@ export type Equipment =
   | 'EZ_BAR'
   | 'TRAP_BAR'
   | 'SMITH'
+  | 'LANDMINE'
   | 'DUMBBELL'
   | 'KETTLEBELL'
   | 'CABLE'
@@ -20,6 +21,7 @@ export const EQUIPMENT_OPTIONS: { value: Equipment; label: string; short: string
   { value: 'EZ_BAR', label: 'מוט W (7.5 ק״ג)', short: 'מוט W' },
   { value: 'TRAP_BAR', label: 'טראפ בר (23 ק״ג)', short: 'טראפ בר' },
   { value: 'SMITH', label: 'סמית משין (15 ק״ג)', short: 'סמית משין' },
+  { value: 'LANDMINE', label: 'לנדמיין (מוט 20 ק״ג)', short: 'לנדמיין' },
   { value: 'BARBELL_OLYMPIC', label: 'מוט אולימפי', short: 'מוט אולימפי' },
   { value: 'KETTLEBELL', label: 'קטלבל', short: 'קטלבל' },
   { value: 'CABLE', label: 'פולי', short: 'פולי' },
@@ -82,6 +84,8 @@ const LADDERS: Partial<Record<Equipment, number[]>> = {
   EZ_BAR: range(7.5, 100, 2.5),
   TRAP_BAR: range(23, 250, 2.5),
   SMITH: range(15, 200, 2.5),
+  // Plates go on one end only, so the total moves by a single 1.25kg plate
+  LANDMINE: range(20, 150, 1.25),
   DUMBBELL: [...range(2, 10, 1), ...range(12.5, 40, 2.5)],
   KETTLEBELL: [10, 12, 14, 16, 20, 24, 28, 32],
   CABLE: range(4.5, 99, 4.5),
@@ -93,6 +97,7 @@ const DEFAULT_WEIGHT: Partial<Record<Equipment, number>> = {
   EZ_BAR: 7.5,
   TRAP_BAR: 23,
   SMITH: 15,
+  LANDMINE: 20,
   DUMBBELL: 5,
   KETTLEBELL: 10,
   CABLE: 22.5,
@@ -146,6 +151,7 @@ export function weightFieldLabel(equipment: Equipment | null | undefined): strin
     case 'EZ_BAR':
     case 'TRAP_BAR':
     case 'SMITH':
+    case 'LANDMINE':
       return 'משקל כולל, עם המוט (ק״ג)'
     default:
       return 'משקל (ק״ג)'
