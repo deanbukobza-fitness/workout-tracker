@@ -125,6 +125,9 @@ model Exercise {
 enum EquipmentType {
   BARBELL_OLYMPIC
   BARBELL_SHORT
+  EZ_BAR
+  TRAP_BAR
+  SMITH
   DUMBBELL
   KETTLEBELL
   CABLE

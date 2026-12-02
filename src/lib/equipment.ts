@@ -5,6 +5,9 @@ import { brzycki1RM } from '@/lib/calculations'
 export type Equipment =
   | 'BARBELL_OLYMPIC'
   | 'BARBELL_SHORT'
+  | 'EZ_BAR'
+  | 'TRAP_BAR'
+  | 'SMITH'
   | 'DUMBBELL'
   | 'KETTLEBELL'
   | 'CABLE'
@@ -14,6 +17,9 @@ export type Equipment =
 export const EQUIPMENT_OPTIONS: { value: Equipment; label: string; short: string }[] = [
   { value: 'DUMBBELL', label: 'משקולות יד', short: 'משקולות יד' },
   { value: 'BARBELL_SHORT', label: 'מוט קצר (10 ק״ג)', short: 'מוט קצר' },
+  { value: 'EZ_BAR', label: 'מוט W (7.5 ק״ג)', short: 'מוט W' },
+  { value: 'TRAP_BAR', label: 'טראפ בר (23 ק״ג)', short: 'טראפ בר' },
+  { value: 'SMITH', label: 'סמית משין (25 ק״ג)', short: 'סמית משין' },
   { value: 'BARBELL_OLYMPIC', label: 'מוט אולימפי', short: 'מוט אולימפי' },
   { value: 'KETTLEBELL', label: 'קטלבל', short: 'קטלבל' },
   { value: 'CABLE', label: 'פולי', short: 'פולי' },
@@ -73,6 +79,9 @@ function range(from: number, to: number, step: number): number[] {
 const LADDERS: Partial<Record<Equipment, number[]>> = {
   BARBELL_OLYMPIC: range(15, 200, 2.5),
   BARBELL_SHORT: range(10, 150, 2.5),
+  EZ_BAR: range(7.5, 100, 2.5),
+  TRAP_BAR: range(23, 250, 2.5),
+  SMITH: range(25, 200, 2.5),
   DUMBBELL: [...range(2, 10, 1), ...range(12.5, 40, 2.5)],
   KETTLEBELL: [10, 12, 14, 16, 20, 24, 28, 32],
   CABLE: range(4.5, 99, 4.5),
@@ -81,6 +90,9 @@ const LADDERS: Partial<Record<Equipment, number[]>> = {
 const DEFAULT_WEIGHT: Partial<Record<Equipment, number>> = {
   BARBELL_OLYMPIC: 20,
   BARBELL_SHORT: 10,
+  EZ_BAR: 7.5,
+  TRAP_BAR: 23,
+  SMITH: 25,
   DUMBBELL: 5,
   KETTLEBELL: 10,
   CABLE: 22.5,
@@ -131,6 +143,9 @@ export function weightFieldLabel(equipment: Equipment | null | undefined): strin
       return 'משקל במכונה (ק״ג)'
     case 'BARBELL_OLYMPIC':
     case 'BARBELL_SHORT':
+    case 'EZ_BAR':
+    case 'TRAP_BAR':
+    case 'SMITH':
       return 'משקל כולל, עם המוט (ק״ג)'
     default:
       return 'משקל (ק״ג)'
