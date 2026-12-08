@@ -21,7 +21,8 @@ import {
   type SetPerformance,
 } from '@/lib/equipment'
 
-const TOTAL_SETS = 3
+// Key exercises are logged as a single set: her strongest of the day
+const TOTAL_SETS = 1
 
 interface SetData {
   setNumber: number
@@ -88,7 +89,6 @@ export default function KeyExerciseLogger({
   const [toast, setToast] = useState<string | null>(null)
   const [estimated1RM, setEstimated1RM] = useState(initialEstimated1RM)
   const [isRepMaxPR, setIsRepMaxPR] = useState(false)
-  const [isVolumePR, setIsVolumePR] = useState(false)
 
   const finished = sets.length >= TOTAL_SETS
   const remaining = TOTAL_SETS - sets.length
@@ -151,7 +151,6 @@ export default function KeyExerciseLogger({
       ])
       setEstimated1RM(data.session.estimated1RM)
       setIsRepMaxPR(data.session.isRepMaxPR)
-      setIsVolumePR(data.session.isVolumePR)
       setToast(getSetEncouragement())
       setTimeout(() => setToast(null), 1800)
     } finally {
@@ -170,7 +169,7 @@ export default function KeyExerciseLogger({
         </div>
         <div>
           <h1 className="text-2xl font-semibold">{exerciseName}</h1>
-          <p className="text-muted-foreground mt-1">סיימת את 3 הסטים</p>
+          <p className="text-muted-foreground mt-1">הסט נשמר</p>
         </div>
 
         {isRepMaxPR && (
@@ -180,12 +179,6 @@ export default function KeyExerciseLogger({
           </div>
         )}
 
-        {isVolumePR && (
-          <div className="rounded-xl bg-secondary p-3 text-sm text-secondary-foreground flex items-center justify-center gap-2">
-            <Trophy size={15} className="text-pr" />
-            גם נפח האימון הכי גבוה שלך בתרגיל הזה
-          </div>
-        )}
 
         {level && (
           <div className="rounded-2xl border border-border bg-card p-5">
@@ -219,19 +212,7 @@ export default function KeyExerciseLogger({
 
       <div className="text-center">
         <h1 className="text-2xl font-semibold">{exerciseName}</h1>
-        <div className="mt-4 flex items-center justify-center gap-2">
-          {Array.from({ length: TOTAL_SETS }, (_, i) => (
-            <span
-              key={i}
-              className={`h-1.5 w-10 rounded-full transition-colors ${
-                i < sets.length ? 'bg-primary' : i === sets.length ? 'bg-primary/40' : 'bg-border'
-              }`}
-            />
-          ))}
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          סט {sets.length + 1} מתוך {TOTAL_SETS}
-        </p>
+        <p className="mt-2 text-muted-foreground">הזיני את הסט הכי חזק שלך היום</p>
       </div>
 
       {personalBest ? (
