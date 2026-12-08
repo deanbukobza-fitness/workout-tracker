@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { isNewVolumePR, isNewRepMaxPR } from '@/lib/calculations'
+import { getQrAccess } from '@/lib/qr-access'
 import {
   isEquipment,
   isValidWeight,
@@ -18,7 +19,12 @@ type Params = { params: Promise<{ id: string }> }
 
 export async function POST(req: NextRequest, { params }: Params) {
   const session = await getSession()
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // Without a login, a phone that scanned the kiosk's QR code may log - but
+  // only for the athlete it remembers
+  const qrAthleteId = session ? null : ((await getQrAccess())?.athleteId ?? null)
+  if (!session && !qrAthleteId) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
 
   const { id: sessionId } = await params
   const body = await req.json()
@@ -31,8 +37,8 @@ export async function POST(req: NextRequest, { params }: Params) {
       exercise: { select: { equipment: true, bandAssists: true, compareByTotal: true } },
     },
   })
-  const isOwner = workoutSession?.userId === session.user.id
-  const isKioskOrAdmin = session.user.role === 'KIOSK' || session.user.role === 'ADMIN'
+  const isOwner = workoutSession?.userId === (session?.user.id ?? qrAthleteId)
+  const isKioskOrAdmin = session?.user.role === 'KIOSK' || session?.user.role === 'ADMIN'
   if (!workoutSession || (!isOwner && !isKioskOrAdmin)) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
@@ -50,6 +56,12 @@ export async function POST(req: NextRequest, { params }: Params) {
   // What a set carries depends on the equipment: a weight, nothing but reps,
   // or band colors
   const reps = Number(body.reps)
+  // Several identical sets in one go - "3 sets at this weight" is the common
+  // case on the kiosk, where there's little time between stations
+  const count = Number(body.count ?? 1)
+  if (!Number.isInteger(count) || count < 1 || count > 3) {
+    return NextResponse.json({ error: 'מספר הסטים לא תקין' }, { status: 400 })
+  }
   const bands = kind === 'BAND' ? normalizeBands(body.bands) : []
   const performance: SetPerformance = {
     weight: kind === 'WEIGHT' ? Number(body.weight) : 0,
@@ -73,20 +85,27 @@ export async function POST(req: NextRequest, { params }: Params) {
   const group = recordGroup(exercise, performance)
   const inGroup = (s: SetPerformance) => recordGroup(exercise, s) === group
 
-  const newSet = await prisma.workoutSet.create({
-    data: {
-      sessionId,
-      setNumber: workoutSession.sets.length + 1,
-      weight: performance.weight,
-      reps: performance.reps,
-      bands: performance.bands,
-      equipment: performance.equipment,
-      volume: volume(performance),
-      oneRepMax: score(performance),
-    },
-  })
+  const newSets = await prisma.$transaction(
+    Array.from({ length: count }, (_, i) =>
+      prisma.workoutSet.create({
+        data: {
+          sessionId,
+          setNumber: workoutSession.sets.length + i + 1,
+          weight: performance.weight,
+          reps: performance.reps,
+          bands: performance.bands,
+          equipment: performance.equipment,
+          volume: volume(performance),
+          oneRepMax: score(performance),
+        },
+      })
+    )
+  )
 
-  const allSets: SetPerformance[] = [...workoutSession.sets, performance]
+  const allSets: SetPerformance[] = [
+    ...workoutSession.sets,
+    ...Array.from({ length: count }, () => performance),
+  ]
   const groupSets = allSets.filter(inGroup)
 
   // Prior sessions' sets in the same record group (current session excluded)
@@ -132,7 +151,9 @@ export async function POST(req: NextRequest, { params }: Params) {
   })
 
   return NextResponse.json({
-    set: newSet,
+    // `set` is the last one saved, for callers that save one at a time
+    set: newSets[newSets.length - 1],
+    sets: newSets,
     session: {
       id: updatedSession.id,
       totalVolume: updatedSession.totalVolume,

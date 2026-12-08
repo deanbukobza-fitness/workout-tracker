@@ -6,8 +6,11 @@ export function middleware(req: NextRequest) {
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/register')
   const isApi = pathname.startsWith('/api/')
   const isStatic = pathname.startsWith('/_next') || pathname.startsWith('/favicon')
+  // Phones that scanned the kiosk's QR code have no login; those pages check
+  // the code themselves (see src/lib/qr-access.ts)
+  const isQr = pathname === '/q' || pathname.startsWith('/q/')
 
-  if (isAuthPage || isApi || isStatic) return NextResponse.next()
+  if (isAuthPage || isApi || isStatic || isQr) return NextResponse.next()
 
   // Check for session cookie (name differs by environment)
   const cookieName = process.env.NODE_ENV === 'production'

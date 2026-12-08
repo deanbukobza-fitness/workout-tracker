@@ -236,6 +236,8 @@ model WorkoutSession {
 enum WorkoutSource {
   SELF
   KIOSK
+  // Logged from a phone that scanned the kiosk's QR code
+  QR
 }
 
 model WorkoutSet {

@@ -1,8 +1,14 @@
 import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
-import { getLiveClasses, type BoostClass } from '@/lib/boostapp'
+import { getLiveClasses, jerusalemNow, type BoostClass } from '@/lib/boostapp'
 import AthletePicker from './AthletePicker'
 import Logo from '@/components/shared/Logo'
+import QrCard from '@/components/kiosk/QrCard'
+
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + m
+}
 
 export default async function KioskPage() {
   const session = await getSession()
@@ -16,6 +22,11 @@ export default async function KioskPage() {
     // BoostApp not configured or temporarily unreachable - the kiosk still
     // works for logging, just without the "current class" label
   }
+
+  // The phone code is tied to the class(es) live now, so it only shows then
+  const now = toMinutes(jerusalemNow().time)
+  const minutesLeft =
+    liveClasses.length > 0 ? Math.max(...liveClasses.map((c) => toMinutes(c.endTime))) - now : 0
 
   return (
     <div className="min-h-screen bg-background px-6 py-10">
@@ -32,6 +43,10 @@ export default async function KioskPage() {
           )}
           <p className="text-sm text-muted-foreground">בחרי את השם שלך כדי להתחיל להזין אימון</p>
         </div>
+
+        {liveClasses.length > 0 && (
+          <QrCard classIds={liveClasses.map((c) => c.id)} minutesLeft={minutesLeft} />
+        )}
 
         <AthletePicker liveClassId={liveClasses.length === 1 ? liveClasses[0].id : null} />
       </div>
