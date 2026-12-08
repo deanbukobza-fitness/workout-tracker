@@ -14,7 +14,7 @@ export default async function QrPickPage() {
       <div className="max-w-xl mx-auto space-y-6">
         <div className="text-center space-y-2">
           <Logo priority className="mx-auto mb-4 h-auto w-40" />
-          <h1 className="text-xl font-semibold">מי את?</h1>
+          <h1 className="text-xl font-semibold">מה שמך?</h1>
           <p className="text-sm text-muted-foreground">
             לחצי על השם שלך. הטלפון יזכור אותך, ובפעם הבאה תגיעי ישר לתרגילים.
           </p>
