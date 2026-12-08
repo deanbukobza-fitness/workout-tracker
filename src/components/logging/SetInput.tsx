@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Check, Minus, Plus } from 'lucide-react'
 import type { ExerciseHistory, PersonalBest } from '@/lib/personal-best'
+import { tapControl, tapSelected } from '@/components/kiosk/tap-styles'
 import {
   BANDS,
   defaultWeight,
@@ -74,15 +75,15 @@ interface StepperProps {
 }
 
 function Stepper({ label, value, onMinus, onPlus, onType, onBlur, size }: StepperProps) {
-  const box = size === 'lg' ? 'h-12 w-12 rounded-xl' : 'h-10 w-10'
-  const field = size === 'lg' ? 'h-12 rounded-xl text-xl font-semibold' : 'h-10 text-lg font-bold'
+  const box = size === 'lg' ? 'h-14 w-14 rounded-xl' : 'h-11 w-11 rounded-lg'
+  const field = size === 'lg' ? 'h-14 rounded-xl text-2xl font-semibold' : 'h-11 text-lg font-bold'
   const labelClass = size === 'lg' ? 'text-sm' : 'text-xs'
   return (
     <div className="flex-1 min-w-0">
       <label className={`${labelClass} text-muted-foreground mb-1 block text-center`}>{label}</label>
       <div className="flex items-center gap-1">
-        <Button variant="outline" size="icon" className={`${box} shrink-0`} onClick={onMinus}>
-          <Minus size={size === 'lg' ? 16 : 14} />
+        <Button variant="ghost" size="icon" className={`${box} ${tapControl} shrink-0`} onClick={onMinus} aria-label="הפחתה">
+          <Minus size={size === 'lg' ? 22 : 18} strokeWidth={2.5} />
         </Button>
         <Input
           type="number"
@@ -93,8 +94,8 @@ function Stepper({ label, value, onMinus, onPlus, onType, onBlur, size }: Steppe
           className={`text-center tabular-nums ${field}`}
           min={0}
         />
-        <Button variant="outline" size="icon" className={`${box} shrink-0`} onClick={onPlus}>
-          <Plus size={size === 'lg' ? 16 : 14} />
+        <Button variant="ghost" size="icon" className={`${box} ${tapControl} shrink-0`} onClick={onPlus} aria-label="הוספה">
+          <Plus size={size === 'lg' ? 22 : 18} strokeWidth={2.5} />
         </Button>
       </div>
     </div>
@@ -117,9 +118,9 @@ function Chip({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`rounded-xl border bg-card font-medium transition-colors ${
-        size === 'lg' ? 'px-4 py-2.5 text-base' : 'px-3 py-2 text-sm'
-      } ${selected ? 'border-primary bg-secondary text-primary ring-2 ring-primary/30' : 'border-border'}`}
+      className={`rounded-xl font-semibold ${
+        size === 'lg' ? 'px-5 py-3 text-base' : 'px-3 py-2 text-sm'
+      } ${selected ? tapSelected : tapControl}`}
     >
       {children}
     </button>
@@ -175,9 +176,9 @@ export default function SetInput({ exercise, history, value, onChange, size = 'l
                   type="button"
                   aria-pressed={selected}
                   onClick={() => toggleBand(band.key)}
-                  className={`flex flex-col items-center gap-1.5 rounded-xl border bg-card transition-colors ${
+                  className={`flex flex-col items-center gap-1.5 rounded-xl ${
                     size === 'lg' ? 'py-3' : 'py-2'
-                  } ${selected ? 'border-primary ring-2 ring-primary/30' : 'border-border'}`}
+                  } ${selected ? `border-2 border-primary bg-card ring-2 ring-primary/30 shadow-[0_2px_0_0] shadow-primary/40` : 'border-2 border-primary/25 bg-card shadow-[0_2px_0_0] shadow-primary/20 transition-all hover:border-primary/50 active:translate-y-[2px] active:shadow-none'}`}
                 >
                   <span
                     className="flex h-7 w-7 items-center justify-center rounded-full text-white"
@@ -195,9 +196,9 @@ export default function SetInput({ exercise, history, value, onChange, size = 'l
                 type="button"
                 aria-pressed={value.bands.includes(NO_BAND)}
                 onClick={() => toggleBand(NO_BAND)}
-                className={`flex flex-col items-center gap-1.5 rounded-xl border bg-card transition-colors ${
+                className={`flex flex-col items-center gap-1.5 rounded-xl ${
                   size === 'lg' ? 'py-3' : 'py-2'
-                } ${value.bands.includes(NO_BAND) ? 'border-primary ring-2 ring-primary/30' : 'border-border'}`}
+                } ${value.bands.includes(NO_BAND) ? `border-2 border-primary bg-card ring-2 ring-primary/30 shadow-[0_2px_0_0] shadow-primary/40` : 'border-2 border-primary/25 bg-card shadow-[0_2px_0_0] shadow-primary/20 transition-all hover:border-primary/50 active:translate-y-[2px] active:shadow-none'}`}
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-dashed border-muted-foreground text-primary">
                   {value.bands.includes(NO_BAND) && <Check size={15} strokeWidth={3} />}
