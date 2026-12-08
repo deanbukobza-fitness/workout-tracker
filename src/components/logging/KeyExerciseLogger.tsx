@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -45,6 +45,9 @@ interface Props {
   initialEstimated1RM: number
   finishHref?: string
   backHref?: string
+  // Kiosk only: go back to the name list on its own this many seconds after
+  // the last set, so the next athlete doesn't have to
+  autoReturnSeconds?: number
 }
 
 export default function KeyExerciseLogger({
@@ -60,6 +63,7 @@ export default function KeyExerciseLogger({
   initialEstimated1RM,
   finishHref = '/dashboard',
   backHref,
+  autoReturnSeconds,
 }: Props) {
   const router = useRouter()
   const [sets, setSets] = useState<SetData[]>(initialSets)
@@ -87,6 +91,18 @@ export default function KeyExerciseLogger({
   const [isVolumePR, setIsVolumePR] = useState(false)
 
   const finished = sets.length >= TOTAL_SETS
+  const remaining = TOTAL_SETS - sets.length
+  const [secondsLeft, setSecondsLeft] = useState(autoReturnSeconds ?? 0)
+
+  useEffect(() => {
+    if (!finished || !autoReturnSeconds) return
+    if (secondsLeft <= 0) {
+      router.push(finishHref)
+      return
+    }
+    const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [finished, autoReturnSeconds, secondsLeft, finishHref, router])
 
   const level = useMemo(
     // Levels are kg thresholds for the exercise's main equipment, so they only
@@ -98,7 +114,9 @@ export default function KeyExerciseLogger({
     [finished, kind, equipment, exercise.equipment, estimated1RM, benchmarks, bodyweightKg, ageYears]
   )
 
-  const saveSet = useCallback(async () => {
+  // Saves `count` identical sets - all the remaining ones by default, since
+  // most athletes do every set at the same weight
+  const saveSets = useCallback(async (count: number) => {
     if (loading || finished) return
     const set = { ...entry, weight: kind === 'WEIGHT' ? snapWeight(equipment, entry.weight) : 0 }
     if (set.reps <= 0 || (kind === 'WEIGHT' && set.weight <= 0)) return
@@ -112,7 +130,7 @@ export default function KeyExerciseLogger({
       const res = await fetch(`/api/sessions/${sessionId}/sets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(set),
+        body: JSON.stringify({ ...set, count }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -122,14 +140,14 @@ export default function KeyExerciseLogger({
 
       setSets((prev) => [
         ...prev,
-        {
-          setNumber: data.set.setNumber,
-          weight: data.set.weight,
-          reps: data.set.reps,
-          volume: data.set.volume,
-          bands: data.set.bands,
-          equipment: data.set.equipment,
-        },
+        ...(data.sets as SetData[]).map((s) => ({
+          setNumber: s.setNumber,
+          weight: s.weight,
+          reps: s.reps,
+          volume: s.volume,
+          bands: s.bands,
+          equipment: s.equipment,
+        })),
       ])
       setEstimated1RM(data.session.estimated1RM)
       setIsRepMaxPR(data.session.isRepMaxPR)
@@ -140,6 +158,7 @@ export default function KeyExerciseLogger({
       setLoading(false)
     }
   }, [loading, entry, kind, equipment, finished, sessionId])
+
 
   if (finished) {
     return (
@@ -179,6 +198,9 @@ export default function KeyExerciseLogger({
         <Button size="lg" onClick={() => router.push(finishHref)} className="w-full">
           סיימתי
         </Button>
+        {autoReturnSeconds ? (
+          <p className="text-sm text-muted-foreground">חוזרים למסך הראשי בעוד {secondsLeft} שניות</p>
+        ) : null}
       </div>
     )
   }
@@ -270,9 +292,27 @@ export default function KeyExerciseLogger({
 
       {error && <p className="text-center text-sm text-destructive">{error}</p>}
 
-      <Button size="lg" onClick={saveSet} disabled={loading} className="w-full h-14 text-base">
-        {loading ? 'שומרת...' : 'שמרי סט'}
-      </Button>
+      <div className="space-y-2">
+        <Button
+          size="lg"
+          onClick={() => saveSets(remaining)}
+          disabled={loading}
+          className="w-full h-14 text-base"
+        >
+          {loading ? 'שומרת...' : remaining > 1 ? `שמרי ${remaining} סטים` : 'שמרי סט'}
+        </Button>
+        {/* The rare case: sets weren't all the same - save them one by one */}
+        {remaining > 1 && (
+          <button
+            type="button"
+            onClick={() => saveSets(1)}
+            disabled={loading}
+            className="block w-full py-2 text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-50"
+          >
+            הסטים לא היו זהים? שמרי סט אחד
+          </button>
+        )}
+      </div>
     </div>
   )
 }

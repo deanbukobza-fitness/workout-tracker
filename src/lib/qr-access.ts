@@ -1,0 +1,114 @@
+import { createHmac, timingSafeEqual } from 'crypto'
+import { cookies } from 'next/headers'
+
+// Phone access through the QR code shown on the kiosk. Scanning it lets an
+// athlete log from her own phone without an account or a password:
+//
+// - The QR holds a class token: signed, scoped to the live class(es), and
+//   expiring an hour after the class ends - so a photo of it shared later
+//   doesn't work, and nobody outside the studio can browse athletes' names.
+// - The phone remembers who she is (a signed athlete cookie), so from the
+//   second time on, scanning takes her straight to today's exercises.
+//
+// What it allows is deliberately narrow: listing the class's athletes (as
+// the kiosk does) and logging sets for the remembered athlete only.
+
+export const QR_ACCESS_COOKIE = 'wt_qr'
+export const QR_ATHLETE_COOKIE = 'wt_qr_athlete'
+export const QR_ATHLETE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365
+
+// How long after the class ends the code still works, so she can log after
+const AFTER_CLASS_MINUTES = 60
+
+function secret(): string {
+  const value = process.env.AUTH_SECRET
+  if (!value) throw new Error('AUTH_SECRET is not set')
+  return value
+}
+
+// HMAC over a purpose prefix, so these signatures can't be confused with any
+// other use of the same secret
+function sign(data: string): string {
+  return createHmac('sha256', secret()).update(`wt-qr:${data}`).digest('base64url')
+}
+
+function seal(payload: object): string {
+  const data = Buffer.from(JSON.stringify(payload)).toString('base64url')
+  return `${data}.${sign(data)}`
+}
+
+function unseal(token: string): Record<string, unknown> | null {
+  const [data, mac, extra] = token.split('.')
+  if (!data || !mac || extra !== undefined) return null
+  const given = Buffer.from(mac)
+  const expected = Buffer.from(sign(data))
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null
+  try {
+    const payload = JSON.parse(Buffer.from(data, 'base64url').toString())
+    return payload && typeof payload === 'object' ? payload : null
+  } catch {
+    return null
+  }
+}
+
+export interface ClassAccess {
+  classIds: number[]
+  // Epoch ms
+  expiresAt: number
+}
+
+// A token for the class(es) live now. `minutesLeft` is how long until the
+// last of them ends. The expiry is rounded to the minute so the QR stays the
+// same across kiosk page loads during a class.
+export function createClassToken(classIds: number[], minutesLeft: number): string {
+  const thisMinute = Math.floor(Date.now() / 60_000) * 60_000
+  const expiresAt = thisMinute + (Math.max(0, minutesLeft) + AFTER_CLASS_MINUTES) * 60_000
+  return seal({ k: 'class', c: classIds, exp: expiresAt })
+}
+
+export function readClassToken(token: string): ClassAccess | null {
+  const p = unseal(token)
+  if (!p || p.k !== 'class' || typeof p.exp !== 'number' || !Array.isArray(p.c)) return null
+  if (p.exp < Date.now()) return null
+  return { classIds: p.c.filter((id): id is number => Number.isInteger(id)), expiresAt: p.exp }
+}
+
+export function sealAthleteId(athleteId: string): string {
+  return seal({ k: 'athlete', id: athleteId })
+}
+
+function readAthleteId(value: string): string | null {
+  const p = unseal(value)
+  return p && p.k === 'athlete' && typeof p.id === 'string' ? p.id : null
+}
+
+export interface QrAccess extends ClassAccess {
+  // The athlete this phone belongs to, once she has picked her name
+  athleteId: string | null
+}
+
+// The athlete this phone remembers, if its cookie is genuine - independent
+// of whether the current class code is still valid
+export async function getRememberedAthleteId(): Promise<string | null> {
+  const value = (await cookies()).get(QR_ATHLETE_COOKIE)?.value
+  return value ? readAthleteId(value) : null
+}
+
+// The phone's current access, from its cookies - null when it never scanned
+// a code or the code has expired
+export async function getQrAccess(): Promise<QrAccess | null> {
+  const token = (await cookies()).get(QR_ACCESS_COOKIE)?.value
+  const access = token ? readClassToken(token) : null
+  if (!access) return null
+  return { ...access, athleteId: await getRememberedAthleteId() }
+}
+
+export function qrCookieOptions(maxAgeSeconds: number) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: Math.max(0, Math.floor(maxAgeSeconds)),
+  }
+}

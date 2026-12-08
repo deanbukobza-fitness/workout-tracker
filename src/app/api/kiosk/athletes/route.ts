@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
+import { getQrAccess } from '@/lib/qr-access'
 
 export async function GET() {
   const session = await getSession()
-  if (!session || (session.user.role !== 'KIOSK' && session.user.role !== 'ADMIN')) {
+  const isKiosk = session?.user.role === 'KIOSK' || session?.user.role === 'ADMIN'
+  // A phone that scanned the kiosk's QR code during a class sees the same list
+  if (!isKiosk && !(await getQrAccess())) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

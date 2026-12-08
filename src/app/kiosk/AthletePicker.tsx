@@ -12,9 +12,12 @@ interface Athlete {
 
 interface Props {
   liveClassId: number | null
+  // Where tapping a name goes: `${basePath}/${athleteId}` - the kiosk's own
+  // pages, or the phone flow's "this is me" step
+  basePath?: string
 }
 
-export default function AthletePicker({ liveClassId }: Props) {
+export default function AthletePicker({ liveClassId, basePath = '/kiosk' }: Props) {
   const router = useRouter()
   const [athletes, setAthletes] = useState<Athlete[]>([])
   const [rosterIds, setRosterIds] = useState<Set<string> | null>(null)
@@ -80,7 +83,7 @@ export default function AthletePicker({ liveClassId }: Props) {
           {filtered.map((a) => (
             <button
               key={a.id}
-              onClick={() => router.push(`/kiosk/${a.id}`)}
+              onClick={() => router.push(`${basePath}/${a.id}`)}
               className="rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary transition-colors py-6 px-4 text-lg font-medium text-center"
             >
               {a.name}
