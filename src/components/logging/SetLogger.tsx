@@ -7,6 +7,7 @@ import ConfettiCannon from '@/components/shared/ConfettiCannon'
 import YouTubeEmbed from '@/components/shared/YouTubeEmbed'
 import { ChevronDown, ChevronUp, Flame, Plus, CheckCircle, Trophy } from 'lucide-react'
 import SetInput, { initialEntry } from '@/components/logging/SetInput'
+import { startSession, type StartSession } from '@/components/logging/start-session'
 import type { ExerciseHistory } from '@/lib/personal-best'
 import {
   formatPerformance,
@@ -35,14 +36,17 @@ interface SessionState {
 }
 
 interface Props {
-  sessionId: string
+  // Created on the first save, so opening this screen and leaving doesn't
+  // leave an empty workout behind
+  start: StartSession
   exerciseName: string
   exercise: ExerciseEquipment
   history: ExerciseHistory
   youtubeUrl?: string | null
 }
 
-export default function SetLogger({ sessionId, exerciseName, exercise, history, youtubeUrl }: Props) {
+export default function SetLogger({ start, exerciseName, exercise, history, youtubeUrl }: Props) {
+  const [sessionId, setSessionId] = useState<string | null>(null)
   const router = useRouter()
   const [sets, setSets] = useState<SetData[]>([])
   const [entry, setEntry] = useState<SetPerformance>(() => initialEntry(exercise, history))
@@ -69,7 +73,12 @@ export default function SetLogger({ sessionId, exerciseName, exercise, history, 
     setLoading(true)
 
     try {
-      const res = await fetch(`/api/sessions/${sessionId}/sets`, {
+      let id = sessionId
+      if (!id) {
+        id = await startSession(start)
+        setSessionId(id)
+      }
+      const res = await fetch(`/api/sessions/${id}/sets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(set),
@@ -89,10 +98,12 @@ export default function SetLogger({ sessionId, exerciseName, exercise, history, 
         equipment: data.set.equipment,
       }])
       setSessionState(data.session)
+    } catch {
+      setError('השמירה נכשלה, נסי שוב')
     } finally {
       setLoading(false)
     }
-  }, [loading, entry, kind, equipment, sessionId])
+  }, [loading, entry, kind, equipment, sessionId, start])
 
   const finishWorkout = useCallback(() => {
     if (sets.length === 0) return

@@ -27,25 +27,20 @@ export default async function TodayKeyExercisePage({ params }: Params) {
   ])
   if (!exercise) redirect('/log/today')
 
-  // Resume today's in-progress session for this exercise, if one exists,
-  // instead of creating a new one every time she opens this page
-  let workoutSession = await prisma.workoutSession.findFirst({
+  // Today's workout if she already started one - never created here, only on
+  // the first save, so opening the screen and leaving leaves nothing behind
+  const workoutSession = await prisma.workoutSession.findFirst({
     where: { userId: session.user.id, exerciseId, loggedAt: { gte: todayDateOnly() } },
     include: { sets: { orderBy: { setNumber: 'asc' } } },
     orderBy: { loggedAt: 'desc' },
   })
-  if (!workoutSession) {
-    workoutSession = await prisma.workoutSession.create({
-      data: { userId: session.user.id, exerciseId },
-      include: { sets: { orderBy: { setNumber: 'asc' } } },
-    })
-  }
 
-  const history = await getExerciseHistory(session.user.id, exercise, workoutSession.id)
+  const history = await getExerciseHistory(session.user.id, exercise, workoutSession?.id)
 
   return (
     <KeyExerciseLogger
-      sessionId={workoutSession.id}
+      sessionId={workoutSession?.id ?? null}
+      start={{ exerciseId, resumeToday: true }}
       exerciseName={exercise.name}
       exercise={{
         equipment: exercise.equipment,
@@ -57,7 +52,7 @@ export default async function TodayKeyExercisePage({ params }: Params) {
       benchmarks={exercise.benchmarks}
       bodyweightKg={me?.bodyweightKg ?? null}
       ageYears={me?.birthDate ? ageFromBirthDate(me.birthDate) : null}
-      initialSets={workoutSession.sets.map((s) => ({
+      initialSets={(workoutSession?.sets ?? []).map((s) => ({
         setNumber: s.setNumber,
         weight: s.weight,
         reps: s.reps,
@@ -65,7 +60,7 @@ export default async function TodayKeyExercisePage({ params }: Params) {
         bands: s.bands,
         equipment: s.equipment,
       }))}
-      initialEstimated1RM={workoutSession.estimated1RM}
+      initialEstimated1RM={workoutSession?.estimated1RM ?? 0}
       backHref="/log/today"
     />
   )
