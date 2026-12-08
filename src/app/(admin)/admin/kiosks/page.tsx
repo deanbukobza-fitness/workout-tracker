@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import Link from 'next/link'
 import { formatDate } from '@/lib/date-utils'
 import AddKioskButton from './AddKioskButton'
 import ResetPasswordButton from '../athletes/ResetPasswordButton'
@@ -21,6 +22,21 @@ export default async function AdminKiosksPage() {
         חשבון קיוסק מתחבר בדיוק כמו חשבון רגיל ב-/login, ומוביל אוטומטית למסך בחירת מתאמנת ב-/kiosk.
         אפשר להשאיר אותו מחובר לצמיתות על טאבלט שנשאר בסטודיו.
       </p>
+
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4">
+        <div>
+          <div className="font-medium text-sm">בדיקת קוד QR</div>
+          <div className="text-xs text-muted-foreground">
+            בקיוסק הקוד מופיע רק בזמן שיעור כוח. כאן אפשר לנסות את ההזנה מהטלפון בכל זמן.
+          </div>
+        </div>
+        <Link
+          href="/admin/kiosks/test-qr"
+          className="shrink-0 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-secondary"
+        >
+          הצג קוד לבדיקה
+        </Link>
+      </div>
 
       <div className="overflow-hidden rounded-lg border border-border">
         <table className="w-full text-sm">
