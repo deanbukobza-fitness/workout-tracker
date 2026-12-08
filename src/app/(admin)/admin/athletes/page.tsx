@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { formatDate } from '@/lib/date-utils'
 import { Badge } from '@/components/ui/badge'
 import Link from 'next/link'
-import { Search } from 'lucide-react'
+import { ListChecks, Search } from 'lucide-react'
 import ResetPasswordButton from './ResetPasswordButton'
 import EditPhoneButton from './EditPhoneButton'
 import EditNameButton from './EditNameButton'
@@ -206,6 +206,14 @@ export default async function AdminAthletesPage({
                   <td className="p-3 text-center">{subscriptionBadge}</td>
                   <td className="p-3 text-center">
                     <div className="flex items-center justify-center gap-1">
+                      <Link
+                        href={`/admin/athletes/${a.id}`}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-medium hover:bg-secondary"
+                        title="הביצועים של המתאמנת"
+                      >
+                        <ListChecks size={14} />
+                        ביצועים
+                      </Link>
                       <EditNameButton athleteId={a.id} currentName={a.name} />
                       <EditPhoneButton athleteId={a.id} currentPhone={a.phone} />
                       {a.passwordHash && (
