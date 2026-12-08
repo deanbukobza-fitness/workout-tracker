@@ -7,8 +7,6 @@ import KeyExerciseLogger from '@/components/logging/KeyExerciseLogger'
 interface Props {
   athleteId: string
   exerciseId: string
-  // Which channel the set was logged through, for the session record
-  source: 'KIOSK' | 'QR'
   backHref: string
   finishHref: string
   // Where to go when the athlete or the exercise can't be used
@@ -22,7 +20,6 @@ interface Props {
 export default async function SharedLogger({
   athleteId,
   exerciseId,
-  source,
   backHref,
   finishHref,
   missingAthleteHref,
@@ -43,23 +40,20 @@ export default async function SharedLogger({
   if (!athlete || athlete.role !== 'ATHLETE' || !athlete.isActive) redirect(missingAthleteHref)
   if (!exercise) redirect(backHref)
 
-  let workoutSession = await prisma.workoutSession.findFirst({
+  // Today's workout if she already started one - never created here, only on
+  // the first save, so opening the screen and leaving leaves nothing behind
+  const workoutSession = await prisma.workoutSession.findFirst({
     where: { userId: athleteId, exerciseId, loggedAt: { gte: todayDateOnly() } },
     include: { sets: { orderBy: { setNumber: 'asc' } } },
     orderBy: { loggedAt: 'desc' },
   })
-  if (!workoutSession) {
-    workoutSession = await prisma.workoutSession.create({
-      data: { userId: athleteId, exerciseId, source },
-      include: { sets: { orderBy: { setNumber: 'asc' } } },
-    })
-  }
 
-  const history = await getExerciseHistory(athleteId, exercise, workoutSession.id)
+  const history = await getExerciseHistory(athleteId, exercise, workoutSession?.id)
 
   return (
     <KeyExerciseLogger
-      sessionId={workoutSession.id}
+      sessionId={workoutSession?.id ?? null}
+      start={{ exerciseId, athleteId, resumeToday: true }}
       exerciseName={exercise.name}
       exercise={{
         equipment: exercise.equipment,
@@ -71,7 +65,7 @@ export default async function SharedLogger({
       benchmarks={exercise.benchmarks}
       bodyweightKg={athlete.bodyweightKg}
       ageYears={athlete.birthDate ? ageFromBirthDate(athlete.birthDate) : null}
-      initialSets={workoutSession.sets.map((s) => ({
+      initialSets={(workoutSession?.sets ?? []).map((s) => ({
         setNumber: s.setNumber,
         weight: s.weight,
         reps: s.reps,
@@ -79,7 +73,7 @@ export default async function SharedLogger({
         bands: s.bands,
         equipment: s.equipment,
       }))}
-      initialEstimated1RM={workoutSession.estimated1RM}
+      initialEstimated1RM={workoutSession?.estimated1RM ?? 0}
       backHref={backHref}
       finishHref={finishHref}
       autoReturnSeconds={autoReturnSeconds}

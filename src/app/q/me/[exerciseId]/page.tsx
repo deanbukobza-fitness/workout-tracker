@@ -16,7 +16,6 @@ export default async function QrExercisePage({ params }: Params) {
     <SharedLogger
       athleteId={access.athleteId}
       exerciseId={exerciseId}
-      source="QR"
       backHref="/q/me"
       finishHref="/q/me"
       missingAthleteHref="/q/pick"

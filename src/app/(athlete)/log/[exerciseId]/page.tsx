@@ -20,15 +20,9 @@ export default async function LogExercisePage({ params }: Params) {
   })
   if (!exercise) redirect('/log')
 
-  // Create a new workout session for this exercise
-  const workoutSession = await prisma.workoutSession.create({
-    data: {
-      userId: session.user.id,
-      exerciseId: exercise.id,
-    },
-  })
-
-  const history = await getExerciseHistory(session.user.id, exercise, workoutSession.id)
+  // The workout itself is created on the first save (see SetLogger), so
+  // opening this screen and leaving leaves nothing behind
+  const history = await getExerciseHistory(session.user.id, exercise)
 
   return (
     <div className="max-w-xl mx-auto">
@@ -51,7 +45,7 @@ export default async function LogExercisePage({ params }: Params) {
       )}
 
       <SetLogger
-        sessionId={workoutSession.id}
+        start={{ exerciseId: exercise.id }}
         exerciseName={exercise.name}
         exercise={{
           equipment: exercise.equipment,

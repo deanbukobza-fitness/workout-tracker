@@ -15,7 +15,6 @@ export default async function KioskExercisePage({ params }: Params) {
     <SharedLogger
       athleteId={athleteId}
       exerciseId={exerciseId}
-      source="KIOSK"
       backHref={`/kiosk/${athleteId}`}
       finishHref="/kiosk"
       missingAthleteHref="/kiosk"

@@ -11,6 +11,7 @@ import { assignLevel, getEncouragementMessage, type BenchmarkData } from '@/lib/
 import { getSetEncouragement } from '@/lib/encouragement'
 import { ChevronDown, ChevronUp, ChevronRight, Trophy, Check } from 'lucide-react'
 import SetInput, { bestFor, initialEntry } from '@/components/logging/SetInput'
+import { startSession, type StartSession } from '@/components/logging/start-session'
 import { tapPill } from '@/components/kiosk/tap-styles'
 import {
   equipmentShortLabel,
@@ -35,7 +36,10 @@ interface SetData {
 }
 
 interface Props {
-  sessionId: string
+  // Today's workout if she already started one; otherwise it's created on
+  // the first save, from `start`
+  sessionId: string | null
+  start: StartSession
   exerciseName: string
   exercise: ExerciseEquipment
   history: ExerciseHistory
@@ -54,7 +58,8 @@ interface Props {
 }
 
 export default function KeyExerciseLogger({
-  sessionId,
+  sessionId: initialSessionId,
+  start,
   exerciseName,
   exercise,
   history,
@@ -70,6 +75,7 @@ export default function KeyExerciseLogger({
 }: Props) {
   const router = useRouter()
   const [sets, setSets] = useState<SetData[]>(initialSets)
+  const [sessionId, setSessionId] = useState(initialSessionId)
   // Starts on the equipment she used last time, at her best with it - so
   // most of the time she only confirms or nudges it. A session she already
   // started today picks up from her last set.
@@ -124,7 +130,12 @@ export default function KeyExerciseLogger({
     setError(null)
     setLoading(true)
     try {
-      const res = await fetch(`/api/sessions/${sessionId}/sets`, {
+      let id = sessionId
+      if (!id) {
+        id = await startSession(start)
+        setSessionId(id)
+      }
+      const res = await fetch(`/api/sessions/${id}/sets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...set, count }),
@@ -150,10 +161,12 @@ export default function KeyExerciseLogger({
       setIsRepMaxPR(data.session.isRepMaxPR)
       setToast(getSetEncouragement())
       setTimeout(() => setToast(null), 1800)
+    } catch {
+      setError('השמירה נכשלה, נסי שוב')
     } finally {
       setLoading(false)
     }
-  }, [loading, entry, kind, equipment, finished, sessionId])
+  }, [loading, entry, kind, equipment, finished, sessionId, start])
 
 
   if (finished) {
