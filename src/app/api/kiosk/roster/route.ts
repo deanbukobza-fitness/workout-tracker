@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/session'
 import { getLiveClassRoster } from '@/lib/kiosk-roster'
 import { getQrAccess } from '@/lib/qr-access'
+import { prisma } from '@/lib/prisma'
 
 export async function GET(req: NextRequest) {
   const session = await getSession()
@@ -22,7 +23,13 @@ export async function GET(req: NextRequest) {
 
   try {
     const roster = await getLiveClassRoster(classId)
-    return NextResponse.json({ athleteIds: Array.from(roster) })
+    // Names too: the roster may have just created (or un-hidden) an athlete
+    // the list the picker loaded doesn't have yet
+    const athletes = await prisma.user.findMany({
+      where: { id: { in: Array.from(roster) } },
+      select: { id: true, name: true },
+    })
+    return NextResponse.json({ athleteIds: Array.from(roster), athletes })
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 502 })
   }
