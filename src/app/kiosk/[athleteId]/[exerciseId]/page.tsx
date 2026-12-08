@@ -20,7 +20,7 @@ export default async function KioskExercisePage({ params }: Params) {
       finishHref="/kiosk"
       missingAthleteHref="/kiosk"
       // The iPad is shared: free it up for the next athlete on its own
-      autoReturnSeconds={8}
+      autoReturnSeconds={2}
     />
   )
 }

@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { tapCard, tapPill } from '@/components/kiosk/tap-styles'
 import { getTodaysKeyExercises } from '@/lib/key-exercises'
 
 interface Props {
@@ -17,11 +18,8 @@ export default async function ExerciseChoice({ athleteName, basePath, back }: Pr
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-xl mx-auto px-5 py-8">
-        <Link
-          href={back.href}
-          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6"
-        >
-          <ChevronRight size={16} />
+        <Link href={back.href} className={`${tapPill} mb-6 text-sm`}>
+          <ChevronRight size={18} />
           {back.label}
         </Link>
 
@@ -38,10 +36,16 @@ export default async function ExerciseChoice({ athleteName, basePath, back }: Pr
               <Link
                 key={slot}
                 href={`${basePath}/${exercise.id}`}
-                className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card hover:bg-secondary transition-colors py-10 px-4"
+                className={`${tapCard} flex items-center gap-4 py-8 px-5`}
               >
-                <span className="text-xs tracking-wide text-muted-foreground mb-2">תרגיל {slot}</span>
-                <span className="text-xl font-semibold text-center">{exercise.name}</span>
+                <div className="flex-1 text-center">
+                  <span className="block text-xs tracking-wide text-muted-foreground mb-2">תרגיל {slot}</span>
+                  <span className="block text-xl font-semibold">{exercise.name}</span>
+                </div>
+                {/* Points forward (left, in RTL) - this card leads somewhere */}
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <ChevronLeft size={22} />
+                </span>
               </Link>
             ))}
           </div>

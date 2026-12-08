@@ -11,6 +11,7 @@ import { assignLevel, getEncouragementMessage, type BenchmarkData } from '@/lib/
 import { getSetEncouragement } from '@/lib/encouragement'
 import { ChevronDown, ChevronUp, ChevronRight, Trophy, Check } from 'lucide-react'
 import SetInput, { bestFor, initialEntry } from '@/components/logging/SetInput'
+import { tapPill } from '@/components/kiosk/tap-styles'
 import {
   equipmentShortLabel,
   formatPerformance,
@@ -47,7 +48,8 @@ interface Props {
   finishHref?: string
   backHref?: string
   // Kiosk only: go back to the name list on its own this many seconds after
-  // the last set, so the next athlete doesn't have to
+  // the set is saved, so the next athlete doesn't have to (a little longer
+  // when it's a new record, so the celebration is seen)
   autoReturnSeconds?: number
 }
 
@@ -92,17 +94,12 @@ export default function KeyExerciseLogger({
 
   const finished = sets.length >= TOTAL_SETS
   const remaining = TOTAL_SETS - sets.length
-  const [secondsLeft, setSecondsLeft] = useState(autoReturnSeconds ?? 0)
-
   useEffect(() => {
     if (!finished || !autoReturnSeconds) return
-    if (secondsLeft <= 0) {
-      router.push(finishHref)
-      return
-    }
-    const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000)
+    const seconds = isRepMaxPR ? Math.max(autoReturnSeconds, 4) : autoReturnSeconds
+    const timer = setTimeout(() => router.push(finishHref), seconds * 1000)
     return () => clearTimeout(timer)
-  }, [finished, autoReturnSeconds, secondsLeft, finishHref, router])
+  }, [finished, autoReturnSeconds, isRepMaxPR, finishHref, router])
 
   const level = useMemo(
     // Levels are kg thresholds for the exercise's main equipment, so they only
@@ -188,11 +185,15 @@ export default function KeyExerciseLogger({
           </div>
         )}
 
-        <Button size="lg" onClick={() => router.push(finishHref)} className="w-full">
+        <Button
+          size="lg"
+          onClick={() => router.push(finishHref)}
+          className="w-full h-14 text-base shadow-[0_4px_0_0] shadow-primary/40 active:translate-y-[4px] active:shadow-none"
+        >
           סיימתי
         </Button>
         {autoReturnSeconds ? (
-          <p className="text-sm text-muted-foreground">חוזרים למסך הראשי בעוד {secondsLeft} שניות</p>
+          <p className="text-sm text-muted-foreground">חוזרים למסך הראשי…</p>
         ) : null}
       </div>
     )
@@ -201,11 +202,8 @@ export default function KeyExerciseLogger({
   return (
     <div className="w-full max-w-xl mx-auto px-5 pt-8 pb-6 space-y-6">
       {backHref && (
-        <Link
-          href={backHref}
-          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ChevronRight size={16} />
+        <Link href={backHref} className={`${tapPill} text-sm`}>
+          <ChevronRight size={18} />
           חזרה
         </Link>
       )}
@@ -278,7 +276,7 @@ export default function KeyExerciseLogger({
           size="lg"
           onClick={() => saveSets(remaining)}
           disabled={loading}
-          className="w-full h-14 text-base"
+          className="w-full h-16 text-lg shadow-[0_4px_0_0] shadow-primary/40 active:translate-y-[4px] active:shadow-none"
         >
           {loading ? 'שומרת...' : remaining > 1 ? `שמרי ${remaining} סטים` : 'שמרי סט'}
         </Button>

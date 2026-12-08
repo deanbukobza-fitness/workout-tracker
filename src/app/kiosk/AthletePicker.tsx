@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Input } from '@/components/ui/input'
 import { Search, Users } from 'lucide-react'
+import { tapCard, tapPill } from '@/components/kiosk/tap-styles'
 
 interface Athlete {
   id: string
@@ -66,11 +67,8 @@ export default function AthletePicker({ liveClassId, basePath = '/kiosk' }: Prop
 
       {rosterIds && (
         <div className="flex justify-center">
-          <button
-            onClick={() => setShowAll((v) => !v)}
-            className="flex items-center gap-1 text-sm text-primary hover:underline"
-          >
-            <Users size={14} />
+          <button onClick={() => setShowAll((v) => !v)} className={`${tapPill} text-sm`}>
+            <Users size={16} />
             {showAll ? 'הצג רק את מי שבשיעור' : 'לא רואה את השם שלך? הצג את כל המתאמנות'}
           </button>
         </div>
@@ -84,7 +82,7 @@ export default function AthletePicker({ liveClassId, basePath = '/kiosk' }: Prop
             <button
               key={a.id}
               onClick={() => router.push(`${basePath}/${a.id}`)}
-              className="rounded-2xl border border-border bg-card hover:bg-secondary active:bg-secondary transition-colors py-6 px-4 text-lg font-medium text-center"
+              className={`${tapCard} py-6 px-4 text-lg font-semibold text-center`}
             >
               {a.name}
             </button>
