@@ -17,6 +17,7 @@ import {
   equipmentShortLabel,
   formatPerformance,
   kindOf,
+  setScore,
   snapWeight,
   type Equipment,
   type ExerciseEquipment,
@@ -55,6 +56,21 @@ interface Props {
   // the set is saved, so the next athlete doesn't have to (a little longer
   // when it's a new record, so the celebration is seen)
   autoReturnSeconds?: number
+  // In-app use (the kiosk's single screen) instead of navigating to
+  // backHref / finishHref
+  onBack?: () => void
+  onFinish?: () => void
+  // Background saving: when given, saving doesn't wait for the server - the
+  // set shows as saved at once (a new record is worked out here from her
+  // history) and the caller sends it, retrying if it fails
+  onSave?: (save: BackgroundSave) => void
+}
+
+export interface BackgroundSave {
+  set: SetPerformance
+  count: number
+  sessionId: string | null
+  start: StartSession
 }
 
 export default function KeyExerciseLogger({
@@ -72,6 +88,9 @@ export default function KeyExerciseLogger({
   finishHref = '/dashboard',
   backHref,
   autoReturnSeconds,
+  onBack,
+  onFinish,
+  onSave,
 }: Props) {
   const router = useRouter()
   const [sets, setSets] = useState<SetData[]>(initialSets)
@@ -100,12 +119,16 @@ export default function KeyExerciseLogger({
 
   const finished = sets.length >= TOTAL_SETS
   const remaining = TOTAL_SETS - sets.length
+  const finish = useCallback(
+    () => (onFinish ? onFinish() : router.push(finishHref)),
+    [onFinish, router, finishHref]
+  )
   useEffect(() => {
     if (!finished || !autoReturnSeconds) return
     const seconds = isRepMaxPR ? Math.max(autoReturnSeconds, 4) : autoReturnSeconds
-    const timer = setTimeout(() => router.push(finishHref), seconds * 1000)
+    const timer = setTimeout(finish, seconds * 1000)
     return () => clearTimeout(timer)
-  }, [finished, autoReturnSeconds, isRepMaxPR, finishHref, router])
+  }, [finished, autoReturnSeconds, isRepMaxPR, finish])
 
   const level = useMemo(
     // Levels are kg thresholds for the exercise's main equipment, so they only
@@ -128,6 +151,30 @@ export default function KeyExerciseLogger({
       return
     }
     setError(null)
+
+    if (onSave) {
+      // Show it as saved right away; the caller sends it in the background.
+      // Same record rule as the server: beating her best in this record
+      // group, or the first time ever in it.
+      const best = bestFor(exercise, history, set)
+      const score = setScore(exercise, set)
+      setSets((prev) => [
+        ...prev,
+        ...Array.from({ length: count }, (_, i) => ({
+          setNumber: prev.length + i + 1,
+          weight: set.weight,
+          reps: set.reps,
+          volume: 0,
+          bands: set.bands,
+          equipment: set.equipment,
+        })),
+      ])
+      setEstimated1RM(Math.max(initialEstimated1RM, score))
+      setIsRepMaxPR(!best || score > setScore(exercise, best))
+      onSave({ set, count, sessionId, start })
+      return
+    }
+
     setLoading(true)
     try {
       let id = sessionId
@@ -166,7 +213,7 @@ export default function KeyExerciseLogger({
     } finally {
       setLoading(false)
     }
-  }, [loading, entry, kind, equipment, finished, sessionId, start])
+  }, [loading, entry, kind, equipment, finished, sessionId, start, onSave, exercise, history, initialEstimated1RM])
 
 
   if (finished) {
@@ -200,7 +247,7 @@ export default function KeyExerciseLogger({
 
         <Button
           size="lg"
-          onClick={() => router.push(finishHref)}
+          onClick={finish}
           className="w-full h-14 text-base shadow-[0_4px_0_0] shadow-primary/40 active:translate-y-[4px] active:shadow-none"
         >
           סיימתי
@@ -214,7 +261,12 @@ export default function KeyExerciseLogger({
 
   return (
     <div className="w-full max-w-xl mx-auto px-5 pt-8 pb-6 space-y-6">
-      {backHref && (
+      {onBack ? (
+        <button type="button" onClick={onBack} className={`${tapPill} text-sm`}>
+          <ChevronRight size={18} />
+          חזרה
+        </button>
+      ) : backHref && (
         <Link href={backHref} className={`${tapPill} text-sm`}>
           <ChevronRight size={18} />
           חזרה

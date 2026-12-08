@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Search, Users } from 'lucide-react'
 import { tapCard, tapPill } from '@/components/kiosk/tap-styles'
 
-interface Athlete {
+export interface Athlete {
   id: string
   name: string
 }
@@ -16,15 +16,24 @@ interface Props {
   // Where tapping a name goes: `${basePath}/${athleteId}` - the kiosk's own
   // pages, or the phone flow's "this is me" step
   basePath?: string
+  // In-app use: called with the athlete instead of navigating
+  onPick?: (athlete: Athlete) => void
+  // Changing it clears the search and "show all", for the next athlete
+  resetSignal?: number
 }
 
-export default function AthletePicker({ liveClassId, basePath = '/kiosk' }: Props) {
+export default function AthletePicker({ liveClassId, basePath = '/kiosk', onPick, resetSignal }: Props) {
   const router = useRouter()
   const [athletes, setAthletes] = useState<Athlete[]>([])
   const [rosterIds, setRosterIds] = useState<Set<string> | null>(null)
   const [showAll, setShowAll] = useState(false)
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    setQuery('')
+    setShowAll(false)
+  }, [resetSignal])
 
   useEffect(() => {
     fetch('/api/kiosk/athletes')
@@ -81,7 +90,7 @@ export default function AthletePicker({ liveClassId, basePath = '/kiosk' }: Prop
           {filtered.map((a) => (
             <button
               key={a.id}
-              onClick={() => router.push(`${basePath}/${a.id}`)}
+              onClick={() => (onPick ? onPick(a) : router.push(`${basePath}/${a.id}`))}
               className={`${tapCard} py-6 px-4 text-lg font-semibold text-center`}
             >
               {a.name}

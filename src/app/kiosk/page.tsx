@@ -1,7 +1,8 @@
 import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
 import { getLiveClasses, jerusalemNow, type BoostClass } from '@/lib/boostapp'
-import AthletePicker from './AthletePicker'
+import KioskApp from './KioskApp'
+import { getTodaysKeyExercises } from '@/lib/key-exercises'
 import Logo from '@/components/shared/Logo'
 import QrCard from '@/components/kiosk/QrCard'
 
@@ -23,33 +24,44 @@ export default async function KioskPage() {
     // works for logging, just without the "current class" label
   }
 
+  const keyExercises = await getTodaysKeyExercises()
+
   // The phone code is tied to the class(es) live now, so it only shows then
   const now = toMinutes(jerusalemNow().time)
   const minutesLeft =
     liveClasses.length > 0 ? Math.max(...liveClasses.map((c) => toMinutes(c.endTime))) - now : 0
 
-  return (
-    <div className="min-h-screen bg-background px-6 py-10">
-      <div className="max-w-3xl mx-auto space-y-6">
-        <div className="text-center space-y-2">
-          <Logo priority className="mx-auto mb-4 h-auto w-52" />
-          {liveClasses.length > 0 ? (
-            <p className="text-muted-foreground">
-              מתקיים עכשיו:{' '}
-              {liveClasses.map((c) => `${c.name} (${c.startTime}–${c.endTime})`).join(', ')}
-            </p>
-          ) : (
-            <p className="text-muted-foreground">אין שיעור כוח פעיל כרגע</p>
-          )}
-          <p className="text-sm text-muted-foreground">בחרי את השם שלך כדי להתחיל להזין אימון</p>
-        </div>
-
-        {liveClasses.length > 0 && (
-          <QrCard classIds={liveClasses.map((c) => c.id)} minutesLeft={minutesLeft} />
+  // Rendered once here; the screens after it run in the browser (KioskApp)
+  const header = (
+    <>
+      <div className="text-center space-y-2">
+        <Logo priority className="mx-auto mb-4 h-auto w-52" />
+        {liveClasses.length > 0 ? (
+          <p className="text-muted-foreground">
+            מתקיים עכשיו:{' '}
+            {liveClasses.map((c) => `${c.name} (${c.startTime}–${c.endTime})`).join(', ')}
+          </p>
+        ) : (
+          <p className="text-muted-foreground">אין שיעור כוח פעיל כרגע</p>
         )}
-
-        <AthletePicker liveClassId={liveClasses.length === 1 ? liveClasses[0].id : null} />
+        <p className="text-sm text-muted-foreground">בחרי את השם שלך כדי להתחיל להזין אימון</p>
       </div>
-    </div>
+
+      {liveClasses.length > 0 && (
+        <QrCard classIds={liveClasses.map((c) => c.id)} minutesLeft={minutesLeft} />
+      )}
+    </>
+  )
+
+  return (
+    <KioskApp
+      header={header}
+      liveClassIds={liveClasses.map((c) => c.id)}
+      keyExercises={keyExercises.map(({ slot, exercise }) => ({
+        slot,
+        exerciseId: exercise.id,
+        exerciseName: exercise.name,
+      }))}
+    />
   )
 }
