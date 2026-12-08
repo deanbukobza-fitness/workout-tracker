@@ -19,7 +19,15 @@ export default function SyncDailyExercisesButton() {
       const data = await res.json()
       if (!res.ok) {
         setIsError(true)
-        setMessage(data.error || 'הסנכרון נכשל')
+        // Several plans scheduled for today: name them, so it's clear which
+        // one to fix in workout-builder
+        const plans: { plan_label: string }[] = Array.isArray(data.plans) ? data.plans : []
+        const planNames = plans.map((p) => p.plan_label).join(', ')
+        setMessage(
+          planNames
+            ? `נמצאו כמה תוכניות עם אימון להיום בו-זמנית: ${planNames}. צריך להשאיר רק אחת מהן ב-workout-builder.`
+            : data.error || 'הסנכרון נכשל'
+        )
       } else if (!data.synced) {
         setIsError(false)
         setMessage(data.message)
