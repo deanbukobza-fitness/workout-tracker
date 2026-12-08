@@ -11,8 +11,8 @@ datasource db {
 
 model User {
   id           String     @id @default(cuid())
-  // Both nullable: a bulk-imported BoostApp customer (see
-  // src/lib/import-boost-customers.ts) exists as a real row - name + phone +
+  // Both nullable: a BoostApp customer or lead synced in (see
+  // src/lib/sync-boost-people.ts) exists as a real row - name + phone +
   // boostCustomerId - before she "claims" it at /register with an email and
   // password. passwordHash: null means not yet claimed.
   email        String?    @unique
@@ -34,6 +34,10 @@ model User {
   // never yet found inactive) - the start of her 30-day grace period
   // before an unclaimed account gets hidden. See runBoostSync.
   boostInactiveSince         DateTime?
+  // Hidden by the BoostApp sync (her customer was archived there) rather
+  // than by an admin - only these come back automatically once she's an
+  // active customer or open lead again. See src/lib/sync-boost-people.ts.
+  autoHidden                 Boolean   @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

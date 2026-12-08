@@ -2,7 +2,6 @@ import { prisma } from '@/lib/prisma'
 import { findCustomerByPhone, hasActiveSubscription } from '@/lib/boostapp'
 
 const DELAY_BETWEEN_ATHLETES_MS = 300
-const GRACE_PERIOD_MS = 30 * 24 * 60 * 60 * 1000
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms))
@@ -12,40 +11,41 @@ export interface BoostSyncResult {
   checked: number
   matched: number
   failed: number
-  hiddenAfterGrace: number
+  // Not reached before the time limit - checked first next run
+  remaining: number
 }
 
 // For every athlete with a phone on file: resolve her BoostApp customer id
 // (once, then cached) and refresh whether she currently has an active
-// subscription. Sequential with a small delay between athletes - simple and
-// friendly to BoostApp's rate limit for a studio-sized athlete list; one
-// athlete's failure doesn't stop the rest.
+// subscription - the "מנוי" label in the admin. Sequential with a small
+// delay between athletes - friendly to BoostApp's rate limit; one athlete's
+// failure doesn't stop the rest. Who is shown or hidden is decided by
+// src/lib/sync-boost-people.ts (BoostApp customer status), not here.
 //
-// boostInactiveSince tracks when her subscription was first found inactive
-// - starting the clock only once per cancellation, clearing it the moment
-// she's active again. An athlete who still hasn't claimed her account (no
-// passwordHash - see src/lib/import-boost-customers.ts) gets hidden
-// (isActive: false) once that grace period passes 30 days, instead of
-// instantly, so cancelling doesn't immediately cut off someone still
-// training. A claimed account is never auto-hidden here - blocking login
-// for a claimed, expired-grace account is a separate, not-yet-built stage.
-export async function runBoostSync(): Promise<BoostSyncResult> {
+// Bounded by timeLimitMs (two BoostApp calls per athlete don't all fit in
+// one serverless run): the least recently checked go first, so the rest
+// are picked up by the next run.
+export async function runBoostSync({
+  timeLimitMs = 240_000,
+}: { timeLimitMs?: number } = {}): Promise<BoostSyncResult> {
+  const deadline = Date.now() + timeLimitMs
   const athletes = await prisma.user.findMany({
-    where: { role: 'ATHLETE', phone: { not: null } },
+    where: { role: 'ATHLETE', isActive: true, phone: { not: null } },
     select: {
       id: true,
       phone: true,
       boostCustomerId: true,
-      boostInactiveSince: true,
-      passwordHash: true,
     },
+    orderBy: { boostSubscriptionCheckedAt: { sort: 'asc', nulls: 'first' } },
   })
 
   let matched = 0
   let failed = 0
-  let hiddenAfterGrace = 0
 
+  let checked = 0
   for (const athlete of athletes) {
+    if (Date.now() > deadline) break
+    checked++
     try {
       let customerId = athlete.boostCustomerId
       if (!customerId) {
@@ -58,23 +58,11 @@ export async function runBoostSync(): Promise<BoostSyncResult> {
 
       if (customerId) {
         const active = await hasActiveSubscription(customerId)
-        const inactiveSince = active ? null : (athlete.boostInactiveSince ?? new Date())
-
         await prisma.user.update({
           where: { id: athlete.id },
-          data: {
-            boostSubscriptionActive: active,
-            boostSubscriptionCheckedAt: new Date(),
-            boostInactiveSince: inactiveSince,
-          },
+          data: { boostSubscriptionActive: active, boostSubscriptionCheckedAt: new Date() },
         })
         matched++
-
-        const pastGrace = !!inactiveSince && Date.now() - inactiveSince.getTime() > GRACE_PERIOD_MS
-        if (pastGrace && !athlete.passwordHash) {
-          await prisma.user.update({ where: { id: athlete.id }, data: { isActive: false } })
-          hiddenAfterGrace++
-        }
       } else {
         await prisma.user.update({
           where: { id: athlete.id },
@@ -87,5 +75,5 @@ export async function runBoostSync(): Promise<BoostSyncResult> {
     await sleep(DELAY_BETWEEN_ATHLETES_MS)
   }
 
-  return { checked: athletes.length, matched, failed, hiddenAfterGrace }
+  return { checked, matched, failed, remaining: athletes.length - checked }
 }

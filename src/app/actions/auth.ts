@@ -78,7 +78,7 @@ export async function registerAction(
   const passwordHash = await bcrypt.hash(password, 12)
 
   // A phone matching a bulk-imported BoostApp customer (pre-created, no
-  // credentials yet - see src/lib/import-boost-customers.ts) claims that
+  // credentials yet - see src/lib/sync-boost-people.ts) claims that
   // row instead of creating a duplicate
   const existingByPhone = await prisma.user.findFirst({ where: { phone } })
   if (existingByPhone) {

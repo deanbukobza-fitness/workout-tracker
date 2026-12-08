@@ -4,7 +4,7 @@ import { normalizePhone } from '@/lib/phone-utils'
 
 // Public, pre-login lookup used by /register to shorten the form for a
 // phone that matches a bulk-imported BoostApp customer (see
-// src/lib/import-boost-customers.ts) - a real row with no email/password
+// src/lib/sync-boost-people.ts) - a real row with no email/password
 // yet, waiting to be claimed.
 //
 // Deliberately NOT under /api/auth/ - that whole path is NextAuth's own

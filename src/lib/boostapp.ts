@@ -183,25 +183,69 @@ export function isCancelledStatus(statusId: number): boolean {
   return CANCELLED_STATUS_IDS.has(statusId)
 }
 
-// Every active customer's id/name/phone, business-wide - paginated at
-// 300/page (the fixed page size on this endpoint).
-export async function listActiveCustomers(): Promise<
-  Map<number, { name: string; phone: string | null }>
-> {
-  const customers = new Map<number, { name: string; phone: string | null }>()
+export interface BoostPerson {
+  customerId: number
+  name: string
+  phone: string | null
+}
+
+export interface BoostCustomerRow extends BoostPerson {
+  status: 'active' | 'archived'
+}
+
+// Every customer, business-wide, with her status (active / archived) -
+// paginated at 300/page (the fixed page size on this endpoint). Leads are
+// never included here; see listOpenLeads.
+export async function listCustomers(): Promise<BoostCustomerRow[]> {
+  const rows: BoostCustomerRow[] = []
   let page = 1
   for (;;) {
     const data = await boostFetch<{ meta: { totalPages: number }; customers: BoostCustomer[] }>(
-      `/api/customers?status=active&page=${page}`
+      `/api/customers?status=all&page=${page}`
     )
     for (const c of data.customers) {
-      customers.set(c.clientInformation.id, {
-        name: c.clientInformation.name,
-        phone: c.clientInformation.phone,
+      const info = c.clientInformation
+      rows.push({
+        customerId: info.id,
+        name: info.name,
+        phone: info.phone,
+        status: info.status === 'archived' ? 'archived' : 'active',
       })
     }
-    if (page >= data.meta.totalPages) break
+    if (page >= data.meta.totalPages || data.customers.length === 0) break
     page++
   }
-  return customers
+  return rows
+}
+
+interface BoostLead {
+  leadId: number
+  // The same id the rest of the API (class participants included) calls customerId
+  clientId: number
+  name: string
+  phone: string | null
+}
+
+const LEAD_WINDOW_DAYS = 364 // the endpoint refuses a window over 365 days
+
+// Leads still open (not converted, not archived) created in the last year -
+// 10/page, newest first.
+export async function listOpenLeads(): Promise<BoostPerson[]> {
+  const ymd = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d)
+  const to = ymd(new Date())
+  const from = ymd(new Date(Date.now() - LEAD_WINDOW_DAYS * 24 * 60 * 60 * 1000))
+
+  const leads: BoostPerson[] = []
+  let page = 1
+  for (;;) {
+    const data = await boostFetch<{ meta: { totalPages: number }; leads: BoostLead[] }>(
+      `/api/leads?status=lead&from=${from}&to=${to}&page=${page}`
+    )
+    for (const l of data.leads) {
+      if (l.clientId) leads.push({ customerId: l.clientId, name: l.name, phone: l.phone })
+    }
+    if (page >= data.meta.totalPages || data.leads.length === 0) break
+    page++
+  }
+  return leads
 }
