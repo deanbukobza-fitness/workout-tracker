@@ -66,6 +66,13 @@ export function createClassToken(classIds: number[], minutesLeft: number): strin
   return seal({ k: 'class', c: classIds, exp: expiresAt })
 }
 
+// A token for trying the phone flow outside a class (admin only, see
+// /admin/kiosks/test-qr): same shape as a class token but with no class, so
+// the phone shows every athlete, and valid for a short while only
+export function createTestToken(validMinutes = 30): string {
+  return seal({ k: 'class', c: [], exp: Date.now() + validMinutes * 60_000 })
+}
+
 export function readClassToken(token: string): ClassAccess | null {
   const p = unseal(token)
   if (!p || p.k !== 'class' || typeof p.exp !== 'number' || !Array.isArray(p.c)) return null
