@@ -19,6 +19,7 @@ export default async function KioskAthletePage({ params }: Params) {
 
   return (
     <ExerciseChoice
+      athleteId={athlete.id}
       athleteName={athlete.name}
       basePath={`/kiosk/${athlete.id}`}
       back={{ href: '/kiosk', label: 'חזרה לבחירת מתאמנת' }}

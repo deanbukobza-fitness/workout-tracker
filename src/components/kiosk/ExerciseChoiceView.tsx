@@ -1,11 +1,13 @@
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { tapCard, tapPill } from '@/components/kiosk/tap-styles'
 
 export interface ExerciseChoiceItem {
   slot: number
   exerciseId: string
   exerciseName: string
+  // Already logged today (e.g. "40 ק״ג × 8") - tapping it fixes that set
+  done?: string | null
 }
 
 interface Props {
@@ -25,6 +27,12 @@ export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick
       <div className="flex-1 text-center">
         <span className="block text-xs tracking-wide text-muted-foreground mb-2">תרגיל {item.slot}</span>
         <span className="block text-xl font-semibold">{item.exerciseName}</span>
+        {item.done && (
+          <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-success-soft px-3 py-1 text-sm text-success">
+            <Check size={14} strokeWidth={2.5} />
+            הוזן היום: {item.done} · לחצי לתיקון
+          </span>
+        )}
       </div>
       {/* Points forward (left, in RTL) - this card leads somewhere */}
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">

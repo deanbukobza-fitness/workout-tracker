@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { ensureDefaultBenchmarks } from '@/lib/benchmark-levels'
 
 interface TodayMonthlyExerciseItem {
   plan_id: number
@@ -36,7 +37,7 @@ async function loginToWorkoutBuilder(baseUrl: string, email: string, password: s
 
 // Pulls today's scheduled workout plan from workout-builder and, if exactly
 // one is scheduled, replaces today's DailyKeyExercise rows with its 2 key
-// exercises. Shared by the admin-triggered sync button and the nightly cron.
+// exercises (adding any exercise it doesn't know yet). Run by the nightly cron.
 export async function runDailySync(): Promise<DailySyncResult> {
   const baseUrl = process.env.WORKOUT_BUILDER_API_URL
   const email = process.env.WORKOUT_BUILDER_SYNC_EMAIL
@@ -84,18 +85,25 @@ export async function runDailySync(): Promise<DailySyncResult> {
 
   const item = data.items[0]
   const externalIds = [item.slot1_exercise_id, item.slot2_exercise_id]
+  const names = new Map([
+    [item.slot1_exercise_id, item.slot1_exercise_name],
+    [item.slot2_exercise_id, item.slot2_exercise_name],
+  ])
   const exercises = await prisma.exercise.findMany({ where: { externalId: { in: externalIds } } })
   const byExternalId = new Map(exercises.map((e) => [e.externalId, e]))
 
-  const unmatched = externalIds.filter((id) => !byExternalId.has(id))
-  if (unmatched.length > 0) {
-    return {
-      status: 422,
-      body: {
-        error:
-          'חלק מתרגילי היום לא נמצאו בקטלוג המקומי. לחצי על "סנכרן קטלוג תרגילים" בעמוד התרגילים ונסי שוב.',
-      },
-    }
+  // An exercise new to us (or one hidden earlier): brought in / shown again
+  // on its own, so the day's exercises never wait for a manual catalog sync
+  for (const externalId of externalIds) {
+    const known = byExternalId.get(externalId)
+    if (known?.isActive) continue
+    const exercise = await prisma.exercise.upsert({
+      where: { externalId },
+      update: { isActive: true },
+      create: { name: names.get(externalId) ?? `תרגיל ${externalId}`, externalId, isActive: true },
+    })
+    await ensureDefaultBenchmarks(exercise.id)
+    byExternalId.set(externalId, exercise)
   }
 
   const date = new Date(data.date)

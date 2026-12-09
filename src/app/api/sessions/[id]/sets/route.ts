@@ -80,30 +80,39 @@ export async function POST(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'צריך לבחור גומייה' }, { status: 400 })
   }
 
+  // Replace instead of add: a key exercise is one set - her strongest of
+  // the day - so saving again (fixing a typo) replaces what was there
+  const replace = body.replace === true
+  const keptSets = replace ? [] : workoutSession.sets
+
   const score = (s: SetPerformance) => setScore(exercise, s)
   const volume = (s: SetPerformance) => setVolume(exercise, s)
   const group = recordGroup(exercise, performance)
   const inGroup = (s: SetPerformance) => recordGroup(exercise, s) === group
 
-  const newSets = await prisma.$transaction(
-    Array.from({ length: count }, (_, i) =>
-      prisma.workoutSet.create({
-        data: {
-          sessionId,
-          setNumber: workoutSession.sets.length + i + 1,
-          weight: performance.weight,
-          reps: performance.reps,
-          bands: performance.bands,
-          equipment: performance.equipment,
-          volume: volume(performance),
-          oneRepMax: score(performance),
-        },
-      })
-    )
+  const creates = Array.from({ length: count }, (_, i) =>
+    prisma.workoutSet.create({
+      data: {
+        sessionId,
+        setNumber: keptSets.length + i + 1,
+        weight: performance.weight,
+        reps: performance.reps,
+        bands: performance.bands,
+        equipment: performance.equipment,
+        volume: volume(performance),
+        oneRepMax: score(performance),
+      },
+    })
   )
+  // One transaction, so a replace never leaves the session without its set
+  const newSets = replace
+    ? await prisma
+        .$transaction([prisma.workoutSet.deleteMany({ where: { sessionId } }), ...creates])
+        .then(([, ...created]) => created as Awaited<(typeof creates)[number]>[])
+    : await prisma.$transaction(creates)
 
   const allSets: SetPerformance[] = [
-    ...workoutSession.sets,
+    ...keptSets,
     ...Array.from({ length: count }, () => performance),
   ]
   const groupSets = allSets.filter(inGroup)

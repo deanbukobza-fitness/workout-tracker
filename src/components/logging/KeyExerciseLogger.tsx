@@ -9,7 +9,7 @@ import YouTubeEmbed from '@/components/shared/YouTubeEmbed'
 import type { ExerciseHistory } from '@/lib/personal-best'
 import { assignLevel, getEncouragementMessage, type BenchmarkData } from '@/lib/level-utils'
 import { getSetEncouragement } from '@/lib/encouragement'
-import { ChevronDown, ChevronUp, ChevronRight, Trophy, Check } from 'lucide-react'
+import { ChevronDown, ChevronUp, ChevronRight, Trophy, Check, Pencil } from 'lucide-react'
 import SetInput, { bestFor, initialEntry } from '@/components/logging/SetInput'
 import { startSession, type StartSession } from '@/components/logging/start-session'
 import { tapPill } from '@/components/kiosk/tap-styles'
@@ -116,9 +116,14 @@ export default function KeyExerciseLogger({
   const [toast, setToast] = useState<string | null>(null)
   const [estimated1RM, setEstimated1RM] = useState(initialEstimated1RM)
   const [isRepMaxPR, setIsRepMaxPR] = useState(false)
+  // Fixing a set already saved today: opening an exercise she already
+  // logged starts here, and so does "טעיתי, לתקן" after saving. Saving again
+  // replaces the set (see `replace` in the sets API).
+  const [editing, setEditing] = useState(initialSets.length > 0)
+  const saved = sets[sets.length - 1]
 
-  const finished = sets.length >= TOTAL_SETS
-  const remaining = TOTAL_SETS - sets.length
+  const finished = sets.length >= TOTAL_SETS && !editing
+  const remaining = editing ? TOTAL_SETS : TOTAL_SETS - sets.length
   const finish = useCallback(
     () => (onFinish ? onFinish() : router.push(finishHref)),
     [onFinish, router, finishHref]
@@ -158,19 +163,20 @@ export default function KeyExerciseLogger({
       // group, or the first time ever in it.
       const best = bestFor(exercise, history, set)
       const score = setScore(exercise, set)
-      setSets((prev) => [
-        ...prev,
-        ...Array.from({ length: count }, (_, i) => ({
-          setNumber: prev.length + i + 1,
+      // Replaces the day's set, like the server does
+      setSets(
+        Array.from({ length: count }, (_, i) => ({
+          setNumber: i + 1,
           weight: set.weight,
           reps: set.reps,
           volume: 0,
           bands: set.bands,
           equipment: set.equipment,
-        })),
-      ])
-      setEstimated1RM(Math.max(initialEstimated1RM, score))
+        }))
+      )
+      setEstimated1RM(score)
       setIsRepMaxPR(!best || score > setScore(exercise, best))
+      setEditing(false)
       onSave({ set, count, sessionId, start })
       return
     }
@@ -185,7 +191,7 @@ export default function KeyExerciseLogger({
       const res = await fetch(`/api/sessions/${id}/sets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...set, count }),
+        body: JSON.stringify({ ...set, count, replace: true }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -193,17 +199,17 @@ export default function KeyExerciseLogger({
         return
       }
 
-      setSets((prev) => [
-        ...prev,
-        ...(data.sets as SetData[]).map((s) => ({
+      setSets(
+        (data.sets as SetData[]).map((s) => ({
           setNumber: s.setNumber,
           weight: s.weight,
           reps: s.reps,
           volume: s.volume,
           bands: s.bands,
           equipment: s.equipment,
-        })),
-      ])
+        }))
+      )
+      setEditing(false)
       setEstimated1RM(data.session.estimated1RM)
       setIsRepMaxPR(data.session.isRepMaxPR)
       setToast(getSetEncouragement())
@@ -213,7 +219,7 @@ export default function KeyExerciseLogger({
     } finally {
       setLoading(false)
     }
-  }, [loading, entry, kind, equipment, finished, sessionId, start, onSave, exercise, history, initialEstimated1RM])
+  }, [loading, entry, kind, equipment, finished, sessionId, start, onSave, exercise, history])
 
 
   if (finished) {
@@ -252,6 +258,17 @@ export default function KeyExerciseLogger({
         >
           סיימתי
         </Button>
+        <button
+          type="button"
+          onClick={() => {
+            setEditing(true)
+            setIsRepMaxPR(false)
+          }}
+          className={`${tapPill} mx-auto text-sm`}
+        >
+          <Pencil size={15} />
+          טעיתי, לתקן
+        </button>
         {autoReturnSeconds ? (
           <p className="text-sm text-muted-foreground">חוזרים למסך הראשי…</p>
         ) : null}
@@ -275,7 +292,15 @@ export default function KeyExerciseLogger({
 
       <div className="text-center">
         <h1 className="text-2xl font-semibold">{exerciseName}</h1>
-        <p className="mt-2 text-muted-foreground">הזיני את הסט הכי חזק שלך היום</p>
+        {editing && saved ? (
+          <div className="mt-3 rounded-2xl border border-border bg-card px-5 py-3">
+            <div className="text-xs text-muted-foreground">כבר הזנת היום</div>
+            <div className="text-xl font-semibold tabular-nums">{formatPerformance(saved)}</div>
+            <div className="mt-1 text-sm text-muted-foreground">טעית? תקני את המשקל או החזרות ושמרי שוב</div>
+          </div>
+        ) : (
+          <p className="mt-2 text-muted-foreground">הזיני את הסט הכי חזק שלך היום</p>
+        )}
       </div>
 
       {personalBest ? (
@@ -343,7 +368,13 @@ export default function KeyExerciseLogger({
           disabled={loading}
           className="w-full h-16 text-lg shadow-[0_4px_0_0] shadow-primary/40 active:translate-y-[4px] active:shadow-none"
         >
-          {loading ? 'שומרת...' : remaining > 1 ? `שמרי ${remaining} סטים` : 'שמרי סט'}
+          {loading
+            ? 'שומרת...'
+            : editing
+              ? 'עדכני סט'
+              : remaining > 1
+                ? `שמרי ${remaining} סטים`
+                : 'שמרי סט'}
         </Button>
         {/* The rare case: sets weren't all the same - save them one by one */}
         {remaining > 1 && (

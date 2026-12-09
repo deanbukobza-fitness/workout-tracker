@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { runDailySync } from '@/lib/sync-daily-exercises'
 
-// Nightly automatic run of the same sync the admin's "סנכרן עכשיו" button
-// triggers, so today's 2 key exercises are ready without anyone remembering
-// to click it. Scheduled via vercel.json; authenticated by a shared secret
+// Nightly pull of today's 2 key exercises from workout-builder (the kiosk
+// also pulls them on demand when they're missing - see key-exercises.ts). Scheduled via vercel.json; authenticated by a shared secret
 // (Vercel Cron requests carry it automatically) instead of an admin session.
 export async function GET(req: NextRequest) {
   const expected = process.env.CRON_SECRET
