@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import ConfettiCannon from '@/components/shared/ConfettiCannon'
 import YouTubeEmbed from '@/components/shared/YouTubeEmbed'
 import type { ExerciseHistory } from '@/lib/personal-best'
-import { assignLevel, getEncouragementMessage, type BenchmarkData } from '@/lib/level-utils'
+import { assignLevel, getEncouragementMessage, SHOW_LEVELS, type BenchmarkData } from '@/lib/level-utils'
 import { getSetEncouragement } from '@/lib/encouragement'
 import { ChevronDown, ChevronUp, ChevronRight, Trophy, Check, Pencil } from 'lucide-react'
 import SetInput, { bestFor, initialEntry } from '@/components/logging/SetInput'
@@ -144,7 +144,7 @@ export default function KeyExerciseLogger({
     // Levels are kg thresholds for the exercise's main equipment, so they only
     // mean something for weighted work done with it
     () =>
-      finished && kind === 'WEIGHT' && (equipment ?? null) === (exercise.equipment[0] ?? null)
+      SHOW_LEVELS && finished && kind === 'WEIGHT' && (equipment ?? null) === (exercise.equipment[0] ?? null)
         ? assignLevel(estimated1RM, benchmarks, bodyweightKg, ageYears)
         : null,
     [finished, kind, equipment, exercise.equipment, estimated1RM, benchmarks, bodyweightKg, ageYears]
