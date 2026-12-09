@@ -26,6 +26,7 @@ export default function AthletePicker({ liveClassId, basePath = '/kiosk', onPick
   const router = useRouter()
   const [athletes, setAthletes] = useState<Athlete[]>([])
   const [rosterIds, setRosterIds] = useState<Set<string> | null>(null)
+  const [rosterAthletes, setRosterAthletes] = useState<Athlete[]>([])
   const [showAll, setShowAll] = useState(false)
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
@@ -47,7 +48,10 @@ export default function AthletePicker({ liveClassId, basePath = '/kiosk', onPick
     fetch(`/api/kiosk/roster?classId=${liveClassId}`)
       .then((res) => res.json())
       .then((data) => {
-        if (Array.isArray(data.athleteIds)) setRosterIds(new Set<string>(data.athleteIds))
+        if (!Array.isArray(data.athleteIds)) return
+        setRosterIds(new Set<string>(data.athleteIds))
+        // Add anyone booked who isn't in the general list (just added)
+        if (Array.isArray(data.athletes)) setRosterAthletes(data.athletes)
       })
       .catch(() => {
         // roster lookup failing just means no filtering - the full list
@@ -55,8 +59,12 @@ export default function AthletePicker({ liveClassId, basePath = '/kiosk', onPick
       })
   }, [liveClassId])
 
+  const known = new Set(athletes.map((a) => a.id))
+  const allAthletes = [...athletes, ...rosterAthletes.filter((a) => !known.has(a.id))].sort((a, b) =>
+    a.name.localeCompare(b.name, 'he')
+  )
   const isFiltering = !!rosterIds && !showAll
-  const base = isFiltering ? athletes.filter((a) => rosterIds!.has(a.id)) : athletes
+  const base = isFiltering ? allAthletes.filter((a) => rosterIds!.has(a.id)) : allAthletes
   const filtered = base.filter((a) => a.name.includes(query.trim()))
 
   return (

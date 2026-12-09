@@ -40,7 +40,11 @@ export async function GET(req: NextRequest) {
       isLiveByStringCompare: c.startTime <= now.time && now.time <= c.endTime,
     }))
 
-    const toInspect = summary.filter((c) => c.matchesStrength || c.isLiveByStringCompare).slice(0, 4)
+    // The class happening now first - it's the one being asked about
+    const toInspect = summary
+      .filter((c) => c.matchesStrength || c.isLiveByStringCompare)
+      .sort((a, b) => Number(b.isLiveByStringCompare) - Number(a.isLiveByStringCompare))
+      .slice(0, 4)
     const rosters = []
     for (const c of toInspect) {
       try {

@@ -25,7 +25,7 @@ export default function SyncBoostButton() {
         setMessage(
           `נבדקו ${data.checked} מתאמנות, ${data.matched} נמצאו ב-Boost` +
             (data.failed ? `, ${data.failed} נכשלו` : '') +
-            (data.hiddenAfterGrace ? `, ${data.hiddenAfterGrace} הוסתרו אחרי 30 ימי חסד` : '')
+            (data.remaining ? ` - עוד ${data.remaining} ייבדקו בלחיצה הבאה או בלילה` : '')
         )
         router.refresh()
       }

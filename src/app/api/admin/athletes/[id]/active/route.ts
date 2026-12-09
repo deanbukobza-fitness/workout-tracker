@@ -14,12 +14,11 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const body = await req.json()
   const isActive = Boolean(body.isActive)
 
-  // Restoring a hidden athlete resets her BoostApp grace clock too - without
-  // this, a stale boostInactiveSince from before the restore would make the
-  // next sync immediately re-hide her, defeating the manual restore.
+  // An admin's choice either way: a manual hide is never undone by the
+  // BoostApp sync (autoHidden: false - see src/lib/sync-boost-people.ts)
   const user = await prisma.user.update({
     where: { id },
-    data: { isActive, ...(isActive ? { boostInactiveSince: null } : {}) },
+    data: { isActive, autoHidden: false, ...(isActive ? { boostInactiveSince: null } : {}) },
     select: { isActive: true },
   })
   return NextResponse.json(user)
