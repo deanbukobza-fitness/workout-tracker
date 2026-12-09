@@ -16,6 +16,7 @@ import { tapPill } from '@/components/kiosk/tap-styles'
 import {
   equipmentShortLabel,
   formatPerformance,
+  formatTotal,
   kindOf,
   setScore,
   snapWeight,
@@ -297,6 +298,9 @@ export default function KeyExerciseLogger({
           <div className="mt-3 rounded-2xl border border-border bg-card px-5 py-3">
             <div className="text-xs text-muted-foreground">הסט שלך היום</div>
             <div className="text-xl font-semibold tabular-nums">{formatPerformance(saved)}</div>
+            {formatTotal(saved) && (
+              <div className="text-sm text-muted-foreground tabular-nums">{formatTotal(saved)}</div>
+            )}
           </div>
         ) : (
           <p className="mt-2 text-muted-foreground">הזיני את הסט הכי חזק שלך היום</p>
@@ -314,6 +318,9 @@ export default function KeyExerciseLogger({
           <div className="text-2xl font-semibold text-pr-foreground tabular-nums">
             {formatPerformance(personalBest)}
           </div>
+          {formatTotal(personalBest) && (
+            <div className="text-sm text-pr-foreground/80 tabular-nums">{formatTotal(personalBest)}</div>
+          )}
           {/* Comparing by total load, the record may be from other equipment */}
           {personalBest.equipment && personalBest.equipment !== equipment && (
             <div className="text-sm text-pr-foreground mt-0.5">

@@ -5,7 +5,7 @@ import { assignLevel, computeDistribution } from '@/lib/level-utils'
 import { ageFromBirthDate, formatDate } from '@/lib/date-utils'
 import {
   equipmentShortLabel,
-  formatPerformance,
+  formatPerformanceWithTotal,
   kindOfSet,
   primaryKind,
   recordGroup,
@@ -153,7 +153,7 @@ export default async function ExerciseProgressPage({ params }: Params) {
             {records.map(([key, set]) => (
               <div key={key} className="flex items-center justify-between gap-3">
                 <span className="text-lg font-semibold text-pr-foreground">
-                  {formatPerformance(set)}
+                  {formatPerformanceWithTotal(set)}
                   {records.length > 1 && set.equipment && (
                     <span className="ms-1.5 text-sm font-normal text-muted-foreground">
                       · {equipmentShortLabel(set.equipment)}
@@ -184,7 +184,7 @@ export default async function ExerciseProgressPage({ params }: Params) {
                   <div key={s.id} className="flex items-center justify-between px-5 py-3 text-sm">
                     <span className="text-muted-foreground">{formatDate(s.loggedAt)}</span>
                     <span className="font-medium">
-                      {formatPerformance(s.bestSet!)}
+                      {formatPerformanceWithTotal(s.bestSet!)}
                     </span>
                   </div>
                 ))}
