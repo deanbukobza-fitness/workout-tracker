@@ -12,10 +12,9 @@ interface SyncResult {
   created: number
   linked: number
   unhidden: number
-  hidden: number
   keptManualHidden: number
   leadsError: string | null
-  samples: { created: string[]; unhidden: string[]; hidden: string[] }
+  samples: { created: string[]; unhidden: string[] }
 }
 
 // Two steps: a preview of what would change (nothing written), then the
@@ -48,7 +47,7 @@ export default function ImportBoostCustomersButton() {
       } else {
         setPreview(null)
         setMessage(
-          `הסנכרון הסתיים: ${data.created} חשבונות חדשים, ${data.unhidden} חזרו, ${data.hidden} הוסתרו, ${data.linked} קושרו לבוסט`
+          `הסנכרון הסתיים: ${data.created} חשבונות חדשים, ${data.unhidden} חזרו, ${data.linked} קושרו לבוסט`
         )
         router.refresh()
       }
@@ -61,7 +60,7 @@ export default function ImportBoostCustomersButton() {
   }
 
   const nothingToDo =
-    preview && !preview.created && !preview.unhidden && !preview.hidden && !preview.linked
+    preview && !preview.created && !preview.unhidden && !preview.linked
 
   return (
     <div className="rounded-lg border border-border p-4 space-y-3">
@@ -69,8 +68,7 @@ export default function ImportBoostCustomersButton() {
         <div>
           <div className="font-medium text-sm">סנכרון מתאמנות מבוסט</div>
           <div className="text-xs text-muted-foreground">
-            כל הלקוחות הפעילות והמתעניינות מהשנה האחרונה מופיעות במערכת, ולקוחות שהועברו לארכיון
-            בבוסט מוסתרות. רץ גם אוטומטית כל לילה
+            כל הלקוחות הפעילות והמתעניינות מהשנה האחרונה מופיעות במערכת. רץ גם אוטומטית כל לילה
           </div>
         </div>
         {!preview && (
@@ -91,7 +89,6 @@ export default function ImportBoostCustomersButton() {
           )}
           <PreviewLine label="ייווצרו חשבונות חדשים" count={preview.created} names={preview.samples.created} />
           <PreviewLine label="יחזרו מהמוסתרות" count={preview.unhidden} names={preview.samples.unhidden} />
-          <PreviewLine label="יוסתרו (בארכיון בבוסט)" count={preview.hidden} names={preview.samples.hidden} />
           {preview.linked > 0 && <p>{preview.linked} חשבונות קיימים יקושרו לבוסט לפי הטלפון</p>}
           {preview.keptManualHidden > 0 && (
             <p className="text-muted-foreground">

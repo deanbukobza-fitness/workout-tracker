@@ -19,8 +19,7 @@ export interface BoostSyncResult {
 // (once, then cached) and refresh whether she currently has an active
 // subscription - the "מנוי" label in the admin. Sequential with a small
 // delay between athletes - friendly to BoostApp's rate limit; one athlete's
-// failure doesn't stop the rest. Who is shown or hidden is decided by
-// src/lib/sync-boost-people.ts (BoostApp customer status), not here.
+// failure doesn't stop the rest. Label only - it never hides anyone.
 //
 // Bounded by timeLimitMs (two BoostApp calls per athlete don't all fit in
 // one serverless run): the least recently checked go first, so the rest

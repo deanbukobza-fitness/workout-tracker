@@ -193,15 +193,17 @@ export interface BoostCustomerRow extends BoostPerson {
   status: 'active' | 'archived'
 }
 
-// Every customer, business-wide, with her status (active / archived) -
-// paginated at 300/page (the fixed page size on this endpoint). Leads are
-// never included here; see listOpenLeads.
-export async function listCustomers(): Promise<BoostCustomerRow[]> {
+// Customers business-wide, with their status - active ones by default
+// ('all' adds archived) - paginated at 300/page (the fixed page size on
+// this endpoint). Leads are never included here; see listOpenLeads.
+export async function listCustomers(
+  status: 'active' | 'all' = 'active'
+): Promise<BoostCustomerRow[]> {
   const rows: BoostCustomerRow[] = []
   let page = 1
   for (;;) {
     const data = await boostFetch<{ meta: { totalPages: number }; customers: BoostCustomer[] }>(
-      `/api/customers?status=all&page=${page}`
+      `/api/customers?status=${status}&page=${page}`
     )
     for (const c of data.customers) {
       const info = c.clientInformation

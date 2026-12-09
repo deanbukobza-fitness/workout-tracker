@@ -30,13 +30,12 @@ model User {
   boostCustomerId            Int?      @unique
   boostSubscriptionActive    Boolean?
   boostSubscriptionCheckedAt DateTime?
-  // When her subscription was first found inactive (null while active, or
-  // never yet found inactive) - the start of her 30-day grace period
-  // before an unclaimed account gets hidden. See runBoostSync.
+  // No longer used: the old 30-day grace clock before auto-hiding (nothing
+  // is hidden automatically any more). Kept for its history.
   boostInactiveSince         DateTime?
-  // Hidden by the BoostApp sync (her customer was archived there) rather
-  // than by an admin - only these come back automatically once she's an
-  // active customer or open lead again. See src/lib/sync-boost-people.ts.
+  // Hidden automatically rather than by an admin - only these come back on
+  // their own in the BoostApp sync. Nothing hides automatically any more
+  // (all restored in migration 20261209090000), so this stays false.
   autoHidden                 Boolean   @default(false)
 
   createdAt DateTime @default(now())
