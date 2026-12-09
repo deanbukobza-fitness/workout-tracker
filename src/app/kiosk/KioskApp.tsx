@@ -43,14 +43,14 @@ export default function KioskApp({ header, liveClassIds, keyExercises }: Props) 
   const [athleteData, setAthleteData] = useState<Record<string, LoggerData[] | 'error'>>({})
   const [pending, setPending] = useState<PendingSave[]>([])
   const reloadWhenIdle = useRef(false)
-  // Saves in flight, chained per athlete + exercise: a fix right after the
-  // first save must reach the server after it (and reuse its workout)
+  // Saves in flight, chained per athlete + exercise: an update right after
+  // the first save must reach the server after it (and reuse its workout)
   const saveChains = useRef(new Map<string, Promise<void>>())
 
   // ── athlete data, fetched as soon as she taps her name ──
   const loadAthlete = useCallback((athleteId: string) => {
     // Her saves still on their way first, so the data shows them (and
-    // opening that exercise again goes straight to fixing it)
+    // opening that exercise again shows the day's set)
     const inFlight = [...saveChains.current]
       .filter(([key]) => key.startsWith(`${athleteId}:`))
       .map(([, chain]) => chain)
@@ -103,7 +103,7 @@ export default function KioskApp({ header, liveClassIds, keyExercises }: Props) 
       })
       if (!res.ok) throw new Error()
       // Done - along with any earlier failed save of the same exercise,
-      // which this one replaced (retrying it would undo her fix)
+      // which this one replaced (retrying it would undo her update)
       const sameExercise = (p: PendingSave) =>
         p.athleteId === item.athleteId && p.save.start.exerciseId === item.save.start.exerciseId
       setPending((prev) => prev.filter((p) => p.key !== item.key && !(p.failed && sameExercise(p))))
@@ -137,7 +137,7 @@ export default function KioskApp({ header, liveClassIds, keyExercises }: Props) 
       setPending((prev) => [...prev, item])
       send(item)
       // Remember it locally too, so going back to her exercises shows it as
-      // done, and opening it again goes to fixing it
+      // done, and opening it again shows the day's set
       setAthleteData((prev) => {
         const data = prev[athlete.id]
         if (!Array.isArray(data)) return prev

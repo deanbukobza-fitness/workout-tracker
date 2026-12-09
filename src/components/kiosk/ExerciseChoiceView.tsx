@@ -6,7 +6,8 @@ export interface ExerciseChoiceItem {
   slot: number
   exerciseId: string
   exerciseName: string
-  // Already logged today (e.g. "40 ק״ג × 8") - tapping it fixes that set
+  // Logged today (e.g. "40 ק״ג × 8") - shown for reference; opening the
+  // exercise shows it and lets her update it
   done?: string | null
 }
 
@@ -30,7 +31,7 @@ export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick
         {item.done && (
           <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-success-soft px-3 py-1 text-sm text-success">
             <Check size={14} strokeWidth={2.5} />
-            הוזן היום: {item.done} · לחצי לתיקון
+            היום: {item.done}
           </span>
         )}
       </div>

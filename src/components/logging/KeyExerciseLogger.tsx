@@ -116,9 +116,10 @@ export default function KeyExerciseLogger({
   const [toast, setToast] = useState<string | null>(null)
   const [estimated1RM, setEstimated1RM] = useState(initialEstimated1RM)
   const [isRepMaxPR, setIsRepMaxPR] = useState(false)
-  // Fixing a set already saved today: opening an exercise she already
-  // logged starts here, and so does "טעיתי, לתקן" after saving. Saving again
-  // replaces the set (see `replace` in the sets API).
+  // Updating the day's set: opening an exercise she already logged today
+  // starts here (showing that set next to her record), and so does "עריכת
+  // הסט" after saving. Saving again replaces the set (see `replace` in the
+  // sets API).
   const [editing, setEditing] = useState(initialSets.length > 0)
   const saved = sets[sets.length - 1]
 
@@ -267,7 +268,7 @@ export default function KeyExerciseLogger({
           className={`${tapPill} mx-auto text-sm`}
         >
           <Pencil size={15} />
-          טעיתי, לתקן
+          עריכת הסט
         </button>
         {autoReturnSeconds ? (
           <p className="text-sm text-muted-foreground">חוזרים למסך הראשי…</p>
@@ -294,9 +295,8 @@ export default function KeyExerciseLogger({
         <h1 className="text-2xl font-semibold">{exerciseName}</h1>
         {editing && saved ? (
           <div className="mt-3 rounded-2xl border border-border bg-card px-5 py-3">
-            <div className="text-xs text-muted-foreground">כבר הזנת היום</div>
+            <div className="text-xs text-muted-foreground">הסט שלך היום</div>
             <div className="text-xl font-semibold tabular-nums">{formatPerformance(saved)}</div>
-            <div className="mt-1 text-sm text-muted-foreground">טעית? תקני את המשקל או החזרות ושמרי שוב</div>
           </div>
         ) : (
           <p className="mt-2 text-muted-foreground">הזיני את הסט הכי חזק שלך היום</p>
