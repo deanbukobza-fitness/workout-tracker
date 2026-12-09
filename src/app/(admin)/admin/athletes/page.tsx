@@ -30,7 +30,7 @@ export default async function AdminAthletesPage({
   const now = new Date()
   const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000)
 
-  const [athletes, activeCount, hiddenCount] = await Promise.all([
+  const [athletes, activeCount, hiddenCount, syncStatuses] = await Promise.all([
     prisma.user.findMany({
       where: {
         role: 'ATHLETE',
@@ -66,6 +66,7 @@ export default async function AdminAthletesPage({
     }),
     prisma.user.count({ where: { role: 'ATHLETE', isActive: true } }),
     prisma.user.count({ where: { role: 'ATHLETE', isActive: false } }),
+    prisma.syncStatus.findMany(),
   ])
 
   return (
@@ -75,7 +76,9 @@ export default async function AdminAthletesPage({
         <AddAthleteButton />
       </div>
 
-      <ImportBoostCustomersButton />
+      <ImportBoostCustomersButton
+        statuses={syncStatuses.map((s) => ({ ...s, lastRunAt: s.lastRunAt.toISOString() }))}
+      />
       <SyncBoostButton />
 
       <div className="flex gap-2 border-b border-border">

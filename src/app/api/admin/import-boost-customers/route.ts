@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/session'
-import { runBoostPeopleSync } from '@/lib/sync-boost-people'
+import { runAndRecord, runBoostPeopleSync } from '@/lib/sync-boost-people'
 
 export const maxDuration = 300
 
@@ -14,7 +14,10 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}))
   try {
-    const result = await runBoostPeopleSync({ dryRun: body?.dryRun === true })
+    const result =
+      body?.dryRun === true
+        ? await runBoostPeopleSync({ dryRun: true })
+        : await runAndRecord('manual')
     return NextResponse.json(result)
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 502 })

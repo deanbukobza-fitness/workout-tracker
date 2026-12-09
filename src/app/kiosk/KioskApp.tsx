@@ -177,7 +177,7 @@ export default function KioskApp({ header, liveClassIds, keyExercises }: Props) 
           {header}
 
           <AthletePicker
-            liveClassId={liveClassIds.length === 1 ? liveClassIds[0] : null}
+            liveClassIds={liveClassIds}
             onPick={pickAthlete}
             resetSignal={resetSignal}
           />

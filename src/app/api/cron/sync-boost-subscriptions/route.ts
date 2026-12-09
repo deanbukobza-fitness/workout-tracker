@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { runBoostPeopleSync } from '@/lib/sync-boost-people'
+import { runAndRecord } from '@/lib/sync-boost-people'
 import { runBoostSync } from '@/lib/sync-boost-subscriptions'
 
 export const maxDuration = 300
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
 
   const started = Date.now()
   try {
-    const people = await runBoostPeopleSync()
+    const people = await runAndRecord('nightly')
     const timeLimitMs = Math.max(0, 270_000 - (Date.now() - started))
     const subscriptions = await runBoostSync({ timeLimitMs })
     return NextResponse.json({ people, subscriptions })

@@ -20,7 +20,7 @@ export default async function QrPickPage() {
           </p>
         </div>
         <AthletePicker
-          liveClassId={access.classIds.length === 1 ? access.classIds[0] : null}
+          liveClassIds={access.classIds}
           basePath="/q/select"
         />
       </div>
