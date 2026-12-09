@@ -212,7 +212,7 @@ async function applyBoostPeoplePlan(plan: BoostPeoplePlan) {
 
 // ─── Sync status (shown in the admin) ───────────────────────────────────────
 
-export type SyncKind = 'nightly' | 'recent' | 'manual'
+export type SyncKind = 'nightly' | 'recent'
 
 // Runs a sync and records how it went, success or failure
 export async function runAndRecord(

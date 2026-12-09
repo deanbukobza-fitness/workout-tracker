@@ -269,9 +269,9 @@ model WorkoutSet {
 // ─── BoostApp sync status ────────────────────────────────────────────────────
 
 // The last run of each kind of BoostApp people sync (see
-// src/lib/sync-boost-people.ts): "nightly" (cron), "recent" (during classes,
-// from the kiosk's live check) and "manual" (the admin's button). Shown in
-// the admin, and used to space out the "recent" runs.
+// src/lib/sync-boost-people.ts): "nightly" (cron) and "recent" (during
+// classes, from the kiosk's live check). Shown in the admin, and used to
+// space out the "recent" runs.
 model SyncStatus {
   kind      String   @id
   lastRunAt DateTime
