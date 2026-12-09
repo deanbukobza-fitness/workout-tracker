@@ -6,7 +6,6 @@ import Logo from '@/components/shared/Logo'
 const navItems = [
   { href: '/admin', label: 'לוח בקרה' },
   { href: '/admin/exercises', label: 'תרגילים' },
-  { href: '/admin/key-exercises', label: 'תרגילי מפתח' },
   { href: '/admin/athletes', label: 'מתאמנות' },
   { href: '/admin/kiosks', label: 'קיוסקים' },
 ]

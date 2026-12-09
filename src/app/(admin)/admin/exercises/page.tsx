@@ -3,8 +3,6 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Plus, Pencil } from 'lucide-react'
 import DeleteExerciseButton from './DeleteExerciseButton'
-import SyncExerciseCatalogButton from './SyncExerciseCatalogButton'
-import InitBenchmarkLevelsButton from './InitBenchmarkLevelsButton'
 import ToggleActiveButton from './ToggleActiveButton'
 import EquipmentSelect from './EquipmentSelect'
 import { primaryKind } from '@/lib/equipment'
@@ -44,9 +42,6 @@ export default async function AdminExercisesPage({
           </Button>
         </Link>
       </div>
-
-      <SyncExerciseCatalogButton />
-      <InitBenchmarkLevelsButton />
 
       <div className="flex gap-2 border-b border-border">
         <Link

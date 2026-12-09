@@ -17,6 +17,7 @@ export default async function QrMePage() {
 
   return (
     <ExerciseChoice
+      athleteId={access.athleteId}
       athleteName={athlete.name}
       basePath="/q/me"
       back={{ href: '/q/pick', label: 'זו לא את? החליפי משתמשת' }}

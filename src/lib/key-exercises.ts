@@ -23,12 +23,12 @@ function getDailyKeyExercises(): Promise<KeyExerciseSlot[]> {
 }
 
 // Today's 2 key exercises from the workout-builder plan calendar; otherwise
-// falls back to this month's 4 slots, picked manually by an admin. Used by
+// falls back to this month's 4 slots, as last picked by an admin. Used by
 // the kiosk, the dashboard and the exercise picker so "what's key today"
 // agrees everywhere.
 //
-// Today's exercises are normally pulled by the nightly cron (or the admin's
-// "סנכרן עכשיו" button). If neither has run today, the first page load
+// Today's exercises are normally pulled by the nightly cron. If it hasn't
+// run today, the first page load
 // pulls them itself, so the kiosk never shows the monthly fallback just
 // because the nightly run didn't happen.
 export async function getTodaysKeyExercises(): Promise<KeyExerciseSlot[]> {
@@ -39,7 +39,7 @@ export async function getTodaysKeyExercises(): Promise<KeyExerciseSlot[]> {
     lastOnDemandSyncAt = Date.now()
     try {
       // Never throws for expected outcomes (no workout today, workout-builder
-      // down, unmatched exercise) - it returns a status. A concurrent run
+      // down) - it returns a status. A concurrent run
       // hitting the (date, slot) unique constraint does throw, harmlessly.
       const result = await runDailySync()
       if (result.status === 200) {

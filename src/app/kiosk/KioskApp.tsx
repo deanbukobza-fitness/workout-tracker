@@ -7,6 +7,7 @@ import ExerciseChoiceView, { type ExerciseChoiceItem } from '@/components/kiosk/
 import KeyExerciseLogger, { type BackgroundSave } from '@/components/logging/KeyExerciseLogger'
 import { startSession } from '@/components/logging/start-session'
 import type { LoggerData } from '@/lib/logger-data'
+import { formatPerformance } from '@/lib/equipment'
 
 type Screen =
   | { kind: 'names' }
@@ -42,10 +43,19 @@ export default function KioskApp({ header, liveClassIds, keyExercises }: Props) 
   const [athleteData, setAthleteData] = useState<Record<string, LoggerData[] | 'error'>>({})
   const [pending, setPending] = useState<PendingSave[]>([])
   const reloadWhenIdle = useRef(false)
+  // Saves in flight, chained per athlete + exercise: a fix right after the
+  // first save must reach the server after it (and reuse its workout)
+  const saveChains = useRef(new Map<string, Promise<void>>())
 
   // ── athlete data, fetched as soon as she taps her name ──
   const loadAthlete = useCallback((athleteId: string) => {
-    fetch(`/api/kiosk/athletes/${athleteId}/today`)
+    // Her saves still on their way first, so the data shows them (and
+    // opening that exercise again goes straight to fixing it)
+    const inFlight = [...saveChains.current]
+      .filter(([key]) => key.startsWith(`${athleteId}:`))
+      .map(([, chain]) => chain)
+    Promise.all(inFlight)
+      .then(() => fetch(`/api/kiosk/athletes/${athleteId}/today`))
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data) => setAthleteData((prev) => ({ ...prev, [athleteId]: data.exercises })))
       .catch(() => setAthleteData((prev) => ({ ...prev, [athleteId]: 'error' })))
@@ -79,21 +89,40 @@ export default function KioskApp({ header, liveClassIds, keyExercises }: Props) 
   }, [screen])
 
   // ── background saving ──
-  const send = useCallback(async (item: PendingSave) => {
+  const sendNow = useCallback(async (item: PendingSave) => {
     try {
+      // resumeToday: a save that follows another for the same exercise
+      // finds the workout the first one created
       const sessionId =
         item.save.sessionId ?? (await startSession({ ...item.save.start, athleteId: item.athleteId }))
       const res = await fetch(`/api/sessions/${sessionId}/sets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...item.save.set, count: item.save.count }),
+        // A key exercise is one set: saving again replaces it
+        body: JSON.stringify({ ...item.save.set, count: item.save.count, replace: true }),
       })
       if (!res.ok) throw new Error()
-      setPending((prev) => prev.filter((p) => p.key !== item.key))
+      // Done - along with any earlier failed save of the same exercise,
+      // which this one replaced (retrying it would undo her fix)
+      const sameExercise = (p: PendingSave) =>
+        p.athleteId === item.athleteId && p.save.start.exerciseId === item.save.start.exerciseId
+      setPending((prev) => prev.filter((p) => p.key !== item.key && !(p.failed && sameExercise(p))))
     } catch {
       setPending((prev) => prev.map((p) => (p.key === item.key ? { ...p, failed: true } : p)))
     }
   }, [])
+
+  const send = useCallback(
+    (item: PendingSave) => {
+      const chainKey = `${item.athleteId}:${item.save.start.exerciseId}`
+      const chain = (saveChains.current.get(chainKey) ?? Promise.resolve()).then(() => sendNow(item))
+      saveChains.current.set(chainKey, chain)
+      chain.then(() => {
+        if (saveChains.current.get(chainKey) === chain) saveChains.current.delete(chainKey)
+      })
+    },
+    [sendNow]
+  )
 
   const handleSave = useCallback(
     (athlete: Athlete, exerciseName: string, save: BackgroundSave) => {
@@ -107,6 +136,25 @@ export default function KioskApp({ header, liveClassIds, keyExercises }: Props) 
       }
       setPending((prev) => [...prev, item])
       send(item)
+      // Remember it locally too, so going back to her exercises shows it as
+      // done, and opening it again goes to fixing it
+      setAthleteData((prev) => {
+        const data = prev[athlete.id]
+        if (!Array.isArray(data)) return prev
+        return {
+          ...prev,
+          [athlete.id]: data.map((e) =>
+            e.exerciseId === save.start.exerciseId
+              ? {
+                  ...e,
+                  initialSets: [
+                    { setNumber: 1, weight: save.set.weight, reps: save.set.reps, volume: 0, bands: save.set.bands, equipment: save.set.equipment },
+                  ],
+                }
+              : e
+          ),
+        }
+      })
     },
     [send]
   )
@@ -187,7 +235,7 @@ export default function KioskApp({ header, liveClassIds, keyExercises }: Props) 
       {screen.kind === 'exercises' && (
         <ExerciseChoiceView
           athleteName={screen.athlete.name}
-          items={keyExercises}
+          items={withDone(keyExercises, athleteData[screen.athlete.id])}
           onPick={(exerciseId) => setScreen({ kind: 'logger', athlete: screen.athlete, exerciseId })}
           back={{ label: 'חזרה לבחירת מתאמנת', onClick: backToNames }}
         />
@@ -205,6 +253,18 @@ export default function KioskApp({ header, liveClassIds, keyExercises }: Props) 
       )}
     </>
   )
+}
+
+// Marks the exercises she already logged today (from her loaded data)
+function withDone(
+  items: ExerciseChoiceItem[],
+  data: LoggerData[] | 'error' | undefined
+): ExerciseChoiceItem[] {
+  if (!Array.isArray(data)) return items
+  return items.map((item) => {
+    const last = data.find((e) => e.exerciseId === item.exerciseId)?.initialSets.at(-1)
+    return { ...item, done: last ? formatPerformance(last) : null }
+  })
 }
 
 function LoggerScreen({
