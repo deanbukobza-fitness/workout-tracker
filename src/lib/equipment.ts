@@ -306,7 +306,7 @@ function formatKg(weight: number): string {
 // two-sided bar, the plates on one side: "12.5 ק״ג בכל צד × 10 חזרות"
 export function formatPerformance(set: SetPerformance): string {
   const kind = kindOfSet(set)
-  if (kind === 'BODYWEIGHT') return `${set.reps} חזרות`
+  if (kind === 'BODYWEIGHT') return `משקל גוף × ${set.reps} חזרות`
   if (kind === 'BAND') return `${bandsLabel(set.bands)} × ${set.reps} חזרות`
   if (isTwoSidedBar(set.equipment)) {
     return `${formatKg(platesPerSide(set.equipment, set.weight))} ק״ג בכל צד × ${set.reps} חזרות`

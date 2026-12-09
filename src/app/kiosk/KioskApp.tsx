@@ -8,6 +8,7 @@ import KeyExerciseLogger, { type BackgroundSave } from '@/components/logging/Key
 import { startSession } from '@/components/logging/start-session'
 import type { LoggerData } from '@/lib/logger-data'
 import { formatPerformance } from '@/lib/equipment'
+import { headlineBest } from '@/lib/headline-best'
 
 type Screen =
   | { kind: 'names' }
@@ -235,7 +236,7 @@ export default function KioskApp({ header, liveClassIds, keyExercises }: Props) 
       {screen.kind === 'exercises' && (
         <ExerciseChoiceView
           athleteName={screen.athlete.name}
-          items={withDone(keyExercises, athleteData[screen.athlete.id])}
+          items={withBest(keyExercises, athleteData[screen.athlete.id])}
           onPick={(exerciseId) => setScreen({ kind: 'logger', athlete: screen.athlete, exerciseId })}
           back={{ label: 'חזרה לבחירת מתאמנת', onClick: backToNames }}
         />
@@ -255,15 +256,16 @@ export default function KioskApp({ header, liveClassIds, keyExercises }: Props) 
   )
 }
 
-// Marks the exercises she already logged today (from her loaded data)
-function withDone(
+// Her record in each exercise (from her loaded data, today's set included)
+function withBest(
   items: ExerciseChoiceItem[],
   data: LoggerData[] | 'error' | undefined
 ): ExerciseChoiceItem[] {
   if (!Array.isArray(data)) return items
   return items.map((item) => {
-    const last = data.find((e) => e.exerciseId === item.exerciseId)?.initialSets.at(-1)
-    return { ...item, done: last ? formatPerformance(last) : null }
+    const e = data.find((d) => d.exerciseId === item.exerciseId)
+    const best = e ? headlineBest(e.exercise, e.history, e.initialSets) : null
+    return { ...item, best: best ? formatPerformance(best) : null }
   })
 }
 

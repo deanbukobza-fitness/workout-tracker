@@ -12,6 +12,7 @@ import { getSetEncouragement } from '@/lib/encouragement'
 import { ChevronDown, ChevronUp, ChevronRight, Trophy, Check, Pencil } from 'lucide-react'
 import SetInput, { bestFor, initialEntry } from '@/components/logging/SetInput'
 import { startSession, type StartSession } from '@/components/logging/start-session'
+import { bestWithToday } from '@/lib/headline-best'
 import { tapPill } from '@/components/kiosk/tap-styles'
 import {
   equipmentShortLabel,
@@ -108,7 +109,9 @@ export default function KeyExerciseLogger({
   })
   const { equipment } = entry
   const kind = kindOf(equipment)
-  const personalBest = bestFor(exercise, history, entry)
+  // Her record for what's selected, today's set included (shown above);
+  // the record to beat for a new record is `bestFor`, without today
+  const personalBest = bestWithToday(exercise, history, entry, sets)
   // With a separate record per equipment, say which one the record is for
   const perEquipment = exercise.equipment.length > 1 && !(kind === 'WEIGHT' && exercise.compareByTotal)
   const [error, setError] = useState<string | null>(null)
@@ -329,13 +332,7 @@ export default function KeyExerciseLogger({
           )}
           <div className="text-xs text-muted-foreground mt-1">{personalBest.date}</div>
         </div>
-      ) : (
-        <p className="text-center text-sm text-muted-foreground">
-          {perEquipment && Object.keys(history.bests).length > 0
-            ? 'פעם ראשונה עם הציוד הזה — בהצלחה!'
-            : 'פעם ראשונה בתרגיל הזה — בהצלחה!'}
-        </p>
-      )}
+      ) : null}
 
       {youtubeUrl && (
         <div>
