@@ -1,7 +1,7 @@
 import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { redirect } from 'next/navigation'
-import { assignLevel, computeDistribution } from '@/lib/level-utils'
+import { assignLevel, computeDistribution, SHOW_LEVELS } from '@/lib/level-utils'
 import { ageFromBirthDate, formatDate } from '@/lib/date-utils'
 import {
   equipmentShortLabel,
@@ -87,6 +87,7 @@ export default async function ExerciseProgressPage({ params }: Params) {
   const myBest1RM = mySessions.length > 0 ? Math.max(...mySessions.map((s) => s.estimated1RM)) : 0
   // Levels are kg thresholds for the exercise's main equipment
   const showLevel =
+    SHOW_LEVELS &&
     kind === 'WEIGHT' &&
     (exercise.compareByTotal ||
       !latestSet?.equipment ||

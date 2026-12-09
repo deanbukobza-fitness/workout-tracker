@@ -1,3 +1,8 @@
+// Levels are off for now: many exercises still have only placeholder
+// thresholds (0kg), which would put anyone at the top level. Turn back on
+// once every exercise has real weights per level.
+export const SHOW_LEVELS = false
+
 export interface BenchmarkPointData {
   bodyweightKg: number
   minWeight: number
