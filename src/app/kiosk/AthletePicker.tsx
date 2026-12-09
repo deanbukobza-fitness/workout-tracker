@@ -6,6 +6,9 @@ import { Input } from '@/components/ui/input'
 import { Search, Users } from 'lucide-react'
 import { tapCard, tapPill } from '@/components/kiosk/tap-styles'
 import { compareAthleteNames } from '@/lib/name-order'
+import { mergeRosterResponses } from '@/lib/roster-merge'
+
+const ROSTER_REFRESH_MS = 60_000
 
 export interface Athlete {
   id: string
@@ -13,7 +16,9 @@ export interface Athlete {
 }
 
 interface Props {
-  liveClassId: number | null
+  // Every strength class live right now (usually one; two when classes
+  // run back to back) - the list shows who is booked into them
+  liveClassIds: number[]
   // Where tapping a name goes: `${basePath}/${athleteId}` - the kiosk's own
   // pages, or the phone flow's "this is me" step
   basePath?: string
@@ -23,7 +28,7 @@ interface Props {
   resetSignal?: number
 }
 
-export default function AthletePicker({ liveClassId, basePath = '/kiosk', onPick, resetSignal }: Props) {
+export default function AthletePicker({ liveClassIds, basePath = '/kiosk', onPick, resetSignal }: Props) {
   const router = useRouter()
   const [athletes, setAthletes] = useState<Athlete[]>([])
   const [rosterIds, setRosterIds] = useState<Set<string> | null>(null)
@@ -44,21 +49,35 @@ export default function AthletePicker({ liveClassId, basePath = '/kiosk', onPick
       .finally(() => setLoading(false))
   }, [])
 
+  // Who is booked - refreshed every minute, so someone booked in BoostApp
+  // after this screen loaded (a last-minute trial class) shows up by herself
+  const classKey = [...liveClassIds].sort().join(',')
   useEffect(() => {
-    if (!liveClassId) return
-    fetch(`/api/kiosk/roster?classId=${liveClassId}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (!Array.isArray(data.athleteIds)) return
-        setRosterIds(new Set<string>(data.athleteIds))
+    if (!classKey) return
+    const ids = classKey.split(',')
+    let cancelled = false
+    const load = () =>
+      Promise.all(
+        ids.map((id) =>
+          fetch(`/api/kiosk/roster?classId=${id}`)
+            .then((res) => (res.ok ? res.json() : null))
+            .catch(() => null)
+        )
+      ).then((responses) => {
+        const merged = mergeRosterResponses(responses)
+        // None loaded: keep what's shown (or the full list, if nothing yet)
+        if (cancelled || !merged) return
+        setRosterIds(merged.ids)
         // Add anyone booked who isn't in the general list (just added)
-        if (Array.isArray(data.athletes)) setRosterAthletes(data.athletes)
+        setRosterAthletes(merged.athletes)
       })
-      .catch(() => {
-        // roster lookup failing just means no filtering - the full list
-        // (already loaded) stays usable
-      })
-  }, [liveClassId])
+    load()
+    const timer = setInterval(load, ROSTER_REFRESH_MS)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+  }, [classKey])
 
   const known = new Set(athletes.map((a) => a.id))
   const allAthletes = [...athletes, ...rosterAthletes.filter((a) => !known.has(a.id))].sort((a, b) =>

@@ -9,7 +9,8 @@ import { matchBoostPerson, type AthleteCandidate } from '@/lib/boost-matching'
 
 const CACHE_TTL_MS = 60_000
 
-let cache: { classId: number; computedAt: number; roster: Set<string> } | null = null
+// Per class - back-to-back classes can both be live (see EARLY_MINUTES)
+const cache = new Map<number, { computedAt: number; roster: Set<string> }>()
 
 // Which athletes (User.id) are actually booked into today's live class
 // occurrence (classId, from getLiveClasses()) - built from
@@ -23,9 +24,8 @@ let cache: { classId: number; computedAt: number; roster: Set<string> } | null =
 // admin hid, since she's training right now (an active account matching
 // her still wins, so a hidden duplicate stays hidden).
 export async function getLiveClassRoster(classId: number): Promise<Set<string>> {
-  if (cache && cache.classId === classId && Date.now() - cache.computedAt < CACHE_TTL_MS) {
-    return cache.roster
-  }
+  const cached = cache.get(classId)
+  if (cached && Date.now() - cached.computedAt < CACHE_TTL_MS) return cached.roster
 
   const participants = (await getClassParticipants(classId)).filter(
     (p) => !isCancelledStatus(p.statusId)
@@ -68,7 +68,10 @@ export async function getLiveClassRoster(classId: number): Promise<Set<string>> 
     }
   }
 
-  cache = { classId, computedAt: Date.now(), roster }
+  cache.set(classId, { computedAt: Date.now(), roster })
+  for (const [id, entry] of cache) {
+    if (Date.now() - entry.computedAt > 60 * CACHE_TTL_MS) cache.delete(id)
+  }
   return roster
 }
 

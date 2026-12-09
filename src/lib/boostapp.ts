@@ -122,7 +122,8 @@ export function jerusalemNow(): { date: string; time: string } {
   return { date: `${map.year}-${map.month}-${map.day}`, time: `${hour}:${map.minute}` }
 }
 
-// The studio's class(es) happening right now, filtered to strength-training
+// The studio's class(es) happening right now (or starting within
+// EARLY_MINUTES), filtered to strength-training
 // ones only. Class type isn't reliably given by name or serviceId - it's
 // the room/section a class is held in (section.name, e.g. "סטודיו כוח")
 // that distinguishes it from Pilates etc. BOOSTAPP_STRENGTH_CLASS_NAMES
@@ -144,10 +145,24 @@ export async function getLiveClasses(): Promise<BoostClass[]> {
 
   return allClasses.filter((c) => {
     if (c.isCancelled) return false
-    const isLive = c.startTime <= time && time <= c.endTime
     const isStrength = strengthSectionNames.some((n) => c.section?.name?.includes(n))
-    return isLive && isStrength
+    return isStrength && isLiveAt(c, time)
   })
+}
+
+// Athletes arrive early - a class counts as live from this many minutes
+// before it starts, so her name is already on the kiosk when she walks in
+export const EARLY_MINUTES = 15
+
+const toMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + m
+}
+
+// Whether a class (HH:mm start/end, same day) is live at `time` (HH:mm)
+export function isLiveAt(c: { startTime: string; endTime: string }, time: string): boolean {
+  const now = toMinutes(time)
+  return toMinutes(c.startTime) - EARLY_MINUTES <= now && now <= toMinutes(c.endTime)
 }
 
 export interface BoostClassParticipant {
@@ -197,13 +212,16 @@ export interface BoostCustomerRow extends BoostPerson {
 // ('all' adds archived) - paginated at 300/page (the fixed page size on
 // this endpoint). Leads are never included here; see listOpenLeads.
 export async function listCustomers(
-  status: 'active' | 'all' = 'active'
+  status: 'active' | 'all' = 'active',
+  // YYYY-MM-DD: only customers created on or after it
+  createdFrom?: string
 ): Promise<BoostCustomerRow[]> {
+  const since = createdFrom ? `&createdFrom=${createdFrom}` : ''
   const rows: BoostCustomerRow[] = []
   let page = 1
   for (;;) {
     const data = await boostFetch<{ meta: { totalPages: number }; customers: BoostCustomer[] }>(
-      `/api/customers?status=${status}&page=${page}`
+      `/api/customers?status=${status}${since}&page=${page}`
     )
     for (const c of data.customers) {
       const info = c.clientInformation
@@ -230,12 +248,20 @@ interface BoostLead {
 
 const LEAD_WINDOW_DAYS = 364 // the endpoint refuses a window over 365 days
 
-// Leads still open (not converted, not archived) created in the last year -
-// 10/page, newest first.
-export async function listOpenLeads(): Promise<BoostPerson[]> {
-  const ymd = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d)
-  const to = ymd(new Date())
-  const from = ymd(new Date(Date.now() - LEAD_WINDOW_DAYS * 24 * 60 * 60 * 1000))
+// A Jerusalem calendar date (YYYY-MM-DD) `days` days ago
+export function jerusalemDateDaysAgo(days: number): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(
+    new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+  )
+}
+
+// Leads still open (not converted, not archived) created in the last `days`
+// days (at most a year) - 10/page, newest first.
+export async function listOpenLeads({
+  days = LEAD_WINDOW_DAYS,
+}: { days?: number } = {}): Promise<BoostPerson[]> {
+  const to = jerusalemDateDaysAgo(0)
+  const from = jerusalemDateDaysAgo(Math.min(days, LEAD_WINDOW_DAYS))
 
   const leads: BoostPerson[] = []
   let page = 1

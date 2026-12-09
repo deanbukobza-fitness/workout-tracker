@@ -17,9 +17,28 @@ interface SyncResult {
   samples: { created: string[]; unhidden: string[] }
 }
 
+export interface SyncStatusView {
+  kind: string
+  lastRunAt: string
+  ok: boolean
+  created: number
+  error: string | null
+}
+
+const NIGHTLY_STALE_MS = 36 * 60 * 60 * 1000
+
+const when = (iso: string) =>
+  new Intl.DateTimeFormat('he-IL', {
+    timeZone: 'Asia/Jerusalem',
+    day: 'numeric',
+    month: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso))
+
 // Two steps: a preview of what would change (nothing written), then the
-// real sync once confirmed
-export default function ImportBoostCustomersButton() {
+// real sync once confirmed. Above them, when the automatic syncs last ran.
+export default function ImportBoostCustomersButton({ statuses }: { statuses: SyncStatusView[] }) {
   const [loading, setLoading] = useState(false)
   const [preview, setPreview] = useState<SyncResult | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -68,8 +87,10 @@ export default function ImportBoostCustomersButton() {
         <div>
           <div className="font-medium text-sm">סנכרון מתאמנות מבוסט</div>
           <div className="text-xs text-muted-foreground">
-            כל הלקוחות הפעילות והמתעניינות מהשנה האחרונה מופיעות במערכת. רץ גם אוטומטית כל לילה
+            כל הלקוחות הפעילות והמתעניינות מהשנה האחרונה מופיעות במערכת. רץ אוטומטית כל לילה, ובזמן
+            שיעורים כל 10 דקות לחדשות
           </div>
+          <SyncStatusLines statuses={statuses} />
         </div>
         {!preview && (
           <Button size="sm" variant="outline" onClick={() => run(true)} disabled={loading}>
@@ -135,6 +156,39 @@ function PreviewLine({ label, count, names }: { label: string; count: number; na
         {names.join(', ')}
         {count > names.length ? ` ועוד ${count - names.length}` : ''}
       </p>
+    </div>
+  )
+}
+
+function SyncStatusLines({ statuses }: { statuses: SyncStatusView[] }) {
+  const byKind = new Map(statuses.map((s) => [s.kind, s]))
+  const nightly = byKind.get('nightly')
+  const recent = byKind.get('recent')
+  const nightlyStale =
+    !nightly || Date.now() - new Date(nightly.lastRunAt).getTime() > NIGHTLY_STALE_MS
+
+  const line = (label: string, s: SyncStatusView | undefined) =>
+    s ? (
+      <p className={s.ok ? 'text-muted-foreground' : 'text-destructive'}>
+        {label}: {when(s.lastRunAt)}
+        {s.ok
+          ? s.created > 0
+            ? ` — ${s.created} חדשות`
+            : ' — אין חדשות'
+          : ` — נכשל${s.error ? `: ${s.error}` : ''}`}
+      </p>
+    ) : null
+
+  return (
+    <div className="mt-1 space-y-0.5 text-xs">
+      {line('סנכרון לילי אחרון', nightly)}
+      {nightlyStale &&
+        (nightly ? (
+          <p className="text-destructive">הסנכרון הלילי לא רץ ביממה וחצי האחרונות</p>
+        ) : (
+          <p className="text-muted-foreground">הסנכרון הלילי ירוץ הלילה בפעם הראשונה</p>
+        ))}
+      {line('סנכרון בזמן שיעור אחרון', recent)}
     </div>
   )
 }
