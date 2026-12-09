@@ -1,14 +1,14 @@
 import Link from 'next/link'
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Trophy } from 'lucide-react'
 import { tapCard, tapPill } from '@/components/kiosk/tap-styles'
 
 export interface ExerciseChoiceItem {
   slot: number
   exerciseId: string
   exerciseName: string
-  // Logged today (e.g. "40 ק״ג × 8") - shown for reference; opening the
-  // exercise shows it and lets her update it
-  done?: string | null
+  // Her record in it (e.g. "12.5 ק״ג בכל צד × 8 חזרות"), so a glance at
+  // this screen is enough - no need to open the exercise to see it
+  best?: string | null
 }
 
 interface Props {
@@ -28,10 +28,11 @@ export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick
       <div className="flex-1 text-center">
         <span className="block text-xs tracking-wide text-muted-foreground mb-2">תרגיל {item.slot}</span>
         <span className="block text-xl font-semibold">{item.exerciseName}</span>
-        {item.done && (
-          <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-success-soft px-3 py-1 text-sm text-success">
-            <Check size={14} strokeWidth={2.5} />
-            היום: {item.done}
+        {item.best && (
+          <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-success-soft px-4 py-1.5 text-success">
+            <Trophy size={16} strokeWidth={2} className="shrink-0" />
+            <span className="text-sm">השיא שלך:</span>
+            <span className="text-base font-semibold tabular-nums">{item.best}</span>
           </span>
         )}
       </div>

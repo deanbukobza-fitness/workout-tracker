@@ -222,9 +222,9 @@ export default function SetInput({ exercise, history, value, onChange, size = 'l
             label={weightFieldLabel(equipment)}
             // On a two-sided bar she enters the plates on one side; the set
             // keeps the total (bar + both sides), so steps and snapping work
-            // on the total as before - each step is one 1.25kg plate a side
+            // on the total as before - each step is one 1.25kg plate a side.
+            // The total itself shows with her record, above.
             value={isTwoSidedBar(equipment) ? platesPerSide(equipment, value.weight) : value.weight}
-            hint={isTwoSidedBar(equipment) ? `סה״כ עם המוט: ${value.weight} ק״ג` : undefined}
             size={size}
             onMinus={() => onChange({ ...value, weight: prevWeight(equipment, value.weight) })}
             onPlus={() => onChange({ ...value, weight: nextWeight(equipment, value.weight) })}
