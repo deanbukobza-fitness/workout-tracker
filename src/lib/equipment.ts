@@ -92,7 +92,7 @@ const LADDERS: Partial<Record<Equipment, number[]>> = {
 }
 
 const DEFAULT_WEIGHT: Partial<Record<Equipment, number>> = {
-  BARBELL_OLYMPIC: 20,
+  BARBELL_OLYMPIC: 15,
   BARBELL_SHORT: 10,
   EZ_BAR: 7.5,
   TRAP_BAR: 23,
@@ -104,6 +104,34 @@ const DEFAULT_WEIGHT: Partial<Record<Equipment, number>> = {
 }
 
 const FREE_STEP = 2.5
+
+// Bars loaded with plates on both ends. Sets store the total (bar included),
+// but the athlete enters only the plates on one side - no arithmetic at the
+// station - and the total is worked out from the bar's weight. (Landmine
+// is loaded on one end only, so it's entered as a total.)
+const BAR_WEIGHT: Partial<Record<Equipment, number>> = {
+  BARBELL_OLYMPIC: 15,
+  BARBELL_SHORT: 10,
+  EZ_BAR: 7.5,
+  TRAP_BAR: 23,
+  SMITH: 15,
+}
+
+export function isTwoSidedBar(equipment: Equipment | null | undefined): equipment is Equipment {
+  return !!equipment && equipment in BAR_WEIGHT
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+// Plates on one side, from a total on a two-sided bar
+export function platesPerSide(equipment: Equipment, total: number): number {
+  return Math.max(0, round2((total - BAR_WEIGHT[equipment]!) / 2))
+}
+
+// The total on a two-sided bar, from the plates on one side
+export function totalFromPerSide(equipment: Equipment, perSide: number): number {
+  return round2(BAR_WEIGHT[equipment]! + 2 * Math.max(0, perSide))
+}
 
 export function ladderFor(equipment: Equipment | null | undefined): number[] | null {
   return (equipment && LADDERS[equipment]) || null
@@ -151,6 +179,7 @@ export function weightFieldLabel(equipment: Equipment | null | undefined): strin
     case 'EZ_BAR':
     case 'TRAP_BAR':
     case 'SMITH':
+      return 'פלטות בצד אחד (ק״ג)'
     case 'LANDMINE':
       return 'משקל כולל, עם המוט (ק״ג)'
     default:
@@ -273,11 +302,28 @@ function formatKg(weight: number): string {
   return String(Math.round(weight * 100) / 100)
 }
 
-// A set as shown to the athlete, e.g. "40 ק״ג × 10 חזרות"
+// A set as shown to the athlete, e.g. "40 ק״ג × 10 חזרות" - on a
+// two-sided bar, the plates on one side: "12.5 ק״ג בכל צד × 10 חזרות"
 export function formatPerformance(set: SetPerformance): string {
   const kind = kindOfSet(set)
   if (kind === 'BODYWEIGHT') return `${set.reps} חזרות`
   if (kind === 'BAND') return `${bandsLabel(set.bands)} × ${set.reps} חזרות`
+  if (isTwoSidedBar(set.equipment)) {
+    return `${formatKg(platesPerSide(set.equipment, set.weight))} ק״ג בכל צד × ${set.reps} חזרות`
+  }
   const perHand = set.equipment === 'DUMBBELL' ? ' בכל יד' : ''
   return `${formatKg(set.weight)} ק״ג${perHand} × ${set.reps} חזרות`
+}
+
+// The total on the bar, for sets entered per side - "סה״כ 40 ק״ג"; null
+// for anything else
+export function formatTotal(set: SetPerformance): string | null {
+  if (kindOfSet(set) !== 'WEIGHT' || !isTwoSidedBar(set.equipment)) return null
+  return `סה״כ ${formatKg(set.weight)} ק״ג`
+}
+
+// Both on one line, where there's room for a single line
+export function formatPerformanceWithTotal(set: SetPerformance): string {
+  const total = formatTotal(set)
+  return total ? `${formatPerformance(set)} (${total})` : formatPerformance(set)
 }

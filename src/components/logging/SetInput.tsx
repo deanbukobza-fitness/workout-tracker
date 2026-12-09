@@ -9,6 +9,9 @@ import {
   BANDS,
   defaultWeight,
   equipmentKey,
+  isTwoSidedBar,
+  platesPerSide,
+  totalFromPerSide,
   equipmentShortLabel,
   kindOf,
   nextWeight,
@@ -71,10 +74,12 @@ interface StepperProps {
   onPlus: () => void
   onType: (n: number) => void
   onBlur?: () => void
+  // A small line under the field (e.g. the total on the bar)
+  hint?: string
   size: 'lg' | 'md'
 }
 
-function Stepper({ label, value, onMinus, onPlus, onType, onBlur, size }: StepperProps) {
+function Stepper({ label, value, onMinus, onPlus, onType, onBlur, hint, size }: StepperProps) {
   const box = size === 'lg' ? 'h-14 w-14 rounded-xl' : 'h-11 w-11 rounded-lg'
   const field = size === 'lg' ? 'h-14 rounded-xl text-2xl font-semibold' : 'h-11 text-lg font-bold'
   const labelClass = size === 'lg' ? 'text-sm' : 'text-xs'
@@ -98,6 +103,7 @@ function Stepper({ label, value, onMinus, onPlus, onType, onBlur, size }: Steppe
           <Plus size={size === 'lg' ? 22 : 18} strokeWidth={2.5} />
         </Button>
       </div>
+      {hint && <div className={`${labelClass} mt-1 text-center text-muted-foreground tabular-nums`}>{hint}</div>}
     </div>
   )
 }
@@ -214,11 +220,17 @@ export default function SetInput({ exercise, history, value, onChange, size = 'l
         {kind === 'WEIGHT' && (
           <Stepper
             label={weightFieldLabel(equipment)}
-            value={value.weight}
+            // On a two-sided bar she enters the plates on one side; the set
+            // keeps the total (bar + both sides), so steps and snapping work
+            // on the total as before - each step is one 1.25kg plate a side
+            value={isTwoSidedBar(equipment) ? platesPerSide(equipment, value.weight) : value.weight}
+            hint={isTwoSidedBar(equipment) ? `סה״כ עם המוט: ${value.weight} ק״ג` : undefined}
             size={size}
             onMinus={() => onChange({ ...value, weight: prevWeight(equipment, value.weight) })}
             onPlus={() => onChange({ ...value, weight: nextWeight(equipment, value.weight) })}
-            onType={(weight) => onChange({ ...value, weight })}
+            onType={(n) =>
+              onChange({ ...value, weight: isTwoSidedBar(equipment) ? totalFromPerSide(equipment, n) : n })
+            }
             onBlur={() => onChange({ ...value, weight: snapWeight(equipment, value.weight) })}
           />
         )}

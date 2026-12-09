@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
 import { formatDate } from '@/lib/date-utils'
-import { formatPerformance } from '@/lib/equipment'
+import { formatPerformanceWithTotal } from '@/lib/equipment'
 import { Badge } from '@/components/ui/badge'
 import DeleteSessionsButton from './DeleteSessionsButton'
 
@@ -80,7 +80,7 @@ export default async function AdminAthletePerformancePage({ params }: Params) {
                   <div className="text-sm">
                     {s.sets.length === 0
                       ? 'בלי סטים'
-                      : s.sets.map((set) => formatPerformance(set)).join(' · ')}
+                      : s.sets.map((set) => formatPerformanceWithTotal(set)).join(' · ')}
                   </div>
                 </div>
                 <DeleteSessionsButton mode="one" sessionId={s.id} label={label} />

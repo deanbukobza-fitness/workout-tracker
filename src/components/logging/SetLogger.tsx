@@ -10,7 +10,7 @@ import SetInput, { initialEntry } from '@/components/logging/SetInput'
 import { startSession, type StartSession } from '@/components/logging/start-session'
 import type { ExerciseHistory } from '@/lib/personal-best'
 import {
-  formatPerformance,
+  formatPerformanceWithTotal,
   kindOf,
   primaryKind,
   snapWeight,
@@ -166,7 +166,7 @@ export default function SetLogger({ start, exerciseName, exercise, history, yout
                 {sets.map((s) => (
                   <tr key={s.setNumber} className="border-t border-border">
                     <td className="p-2 text-center">{s.setNumber}</td>
-                    <td className="p-2 text-center font-medium">{formatPerformance(s)}</td>
+                    <td className="p-2 text-center font-medium">{formatPerformanceWithTotal(s)}</td>
                     {weighted && (
                       <td className="p-2 text-center text-muted-foreground">{s.volume}</td>
                     )}
