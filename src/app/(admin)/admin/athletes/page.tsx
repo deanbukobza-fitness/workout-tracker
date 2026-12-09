@@ -8,8 +8,7 @@ import EditPhoneButton from './EditPhoneButton'
 import EditNameButton from './EditNameButton'
 import ToggleAthleteActiveButton from './ToggleAthleteActiveButton'
 import AddAthleteButton from './AddAthleteButton'
-import SyncBoostButton from './SyncBoostButton'
-import ImportBoostCustomersButton from './ImportBoostCustomersButton'
+import SyncStatusLine from './SyncStatusLine'
 
 export default async function AdminAthletesPage({
   searchParams,
@@ -76,10 +75,7 @@ export default async function AdminAthletesPage({
         <AddAthleteButton />
       </div>
 
-      <ImportBoostCustomersButton
-        statuses={syncStatuses.map((s) => ({ ...s, lastRunAt: s.lastRunAt.toISOString() }))}
-      />
-      <SyncBoostButton />
+      <SyncStatusLine statuses={syncStatuses} />
 
       <div className="flex gap-2 border-b border-border">
         <Link
