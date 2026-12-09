@@ -18,10 +18,11 @@ export interface AthleteCandidate {
 export type BoostMatch =
   // A visible account - link her customer id to it when it has none yet
   | { kind: 'active'; id: string; linkCustomerId: boolean }
-  // Hidden by the sync - show it again
+  // Hidden automatically (autoHidden) - show it again
   | { kind: 'unhide'; id: string; linkCustomerId: boolean }
-  // Hidden by an admin - stays hidden
-  | { kind: 'hidden'; id: string }
+  // Hidden by an admin - the full sync leaves it hidden; the live class
+  // roster shows it anyway (she's in class)
+  | { kind: 'hidden'; id: string; linkCustomerId: boolean }
   | { kind: 'create' }
   | { kind: 'skip' }
 
@@ -63,6 +64,6 @@ export function matchBoostPerson(
   if (active) return { kind: 'active', id: active.id, linkCustomerId: link(active) }
   const autoHidden = matches.find((c) => c.autoHidden)
   if (autoHidden) return { kind: 'unhide', id: autoHidden.id, linkCustomerId: link(autoHidden) }
-  if (matches[0]) return { kind: 'hidden', id: matches[0].id }
+  if (matches[0]) return { kind: 'hidden', id: matches[0].id, linkCustomerId: link(matches[0]) }
   return person.name?.trim() ? { kind: 'create' } : { kind: 'skip' }
 }

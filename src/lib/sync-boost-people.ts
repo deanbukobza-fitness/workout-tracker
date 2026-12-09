@@ -6,7 +6,7 @@ import {
   type BoostCustomerRow,
   type BoostPerson,
 } from '@/lib/boostapp'
-import { findMatches, matchBoostPerson, type AthleteCandidate } from '@/lib/boost-matching'
+import { matchBoostPerson, type AthleteCandidate } from '@/lib/boost-matching'
 
 const SAMPLE_SIZE = 15
 
@@ -14,7 +14,6 @@ export interface BoostPeoplePlan {
   creates: { name: string; phone: string | null; boostCustomerId: number }[]
   links: { id: string; boostCustomerId: number }[]
   unhides: { id: string; name: string }[]
-  hides: { id: string; name: string }[]
   wanted: number
   activeCustomers: number
   leads: number
@@ -22,11 +21,10 @@ export interface BoostPeoplePlan {
 }
 
 // What the sync would change, decided in memory - no database access.
-// Mirrors BoostApp: every active customer and open lead has a visible
-// account (created, linked or - if the sync hid it - shown again; one an
-// admin hid stays hidden), and an account whose customer was archived in
-// BoostApp gets hidden - unless she already claimed it (hiding also blocks
-// her login).
+// Every active BoostApp customer and open lead gets an account (created,
+// or linked to an existing one). The sync never hides anyone - only an
+// admin does, and an account an admin hid stays hidden here (the live
+// class roster still shows her if she's booked - see kiosk-roster.ts).
 export function planBoostPeopleSync(
   athletes: AthleteCandidate[],
   customers: BoostCustomerRow[],
@@ -37,7 +35,7 @@ export function planBoostPeopleSync(
   const candidates = athletes.map((a) => ({ ...a }))
   const byId = new Map(candidates.map((c) => [c.id, c]))
 
-  const activeCustomers = customers.filter((c) => c.status === 'active')
+  const activeCustomers = customers.filter((c) => c.status !== 'archived')
   const seen = new Set<number>()
   const wanted: BoostPerson[] = []
   for (const p of [...activeCustomers, ...leads]) {
@@ -50,20 +48,15 @@ export function planBoostPeopleSync(
     creates: [],
     links: [],
     unhides: [],
-    hides: [],
     wanted: wanted.length,
     activeCustomers: activeCustomers.length,
     leads: leads.length,
     keptManualHidden: 0,
   }
 
-  // Accounts that belong to someone wanted - never hidden below
-  const ownedByWanted = new Set<string>()
-
   for (const p of wanted) {
     const phone = p.phone ? normalizePhone(p.phone) : null
     const match = matchBoostPerson(p, phone, candidates)
-    if ('id' in match) ownedByWanted.add(match.id)
     switch (match.kind) {
       case 'active':
       case 'unhide': {
@@ -101,18 +94,6 @@ export function planBoostPeopleSync(
     }
   }
 
-  // Archived in BoostApp, and not also wanted under another record
-  for (const p of customers) {
-    if (p.status !== 'archived' || seen.has(p.customerId)) continue
-    const phone = p.phone ? normalizePhone(p.phone) : null
-    for (const c of findMatches(p, phone, candidates, { byName: false })) {
-      if (!c.isActive || c.claimed || ownedByWanted.has(c.id) || c.id.startsWith('new:')) continue
-      plan.hides.push({ id: c.id, name: c.name })
-      c.isActive = false
-      c.autoHidden = true
-    }
-  }
-
   return plan
 }
 
@@ -123,10 +104,9 @@ export interface BoostPeopleSyncResult {
   created: number
   linked: number
   unhidden: number
-  hidden: number
   keptManualHidden: number
   leadsError: string | null
-  samples: { created: string[]; unhidden: string[]; hidden: string[] }
+  samples: { created: string[]; unhidden: string[] }
 }
 
 export async function runBoostPeopleSync({
@@ -176,9 +156,6 @@ export async function runBoostPeopleSync({
         data: { isActive: true, autoHidden: false, boostInactiveSince: null },
       })
     }
-    for (const h of plan.hides) {
-      await prisma.user.update({ where: { id: h.id }, data: { isActive: false, autoHidden: true } })
-    }
   }
 
   const sample = (names: string[]) => names.slice(0, SAMPLE_SIZE)
@@ -189,13 +166,11 @@ export async function runBoostPeopleSync({
     created: plan.creates.length,
     linked: plan.links.length,
     unhidden: plan.unhides.length,
-    hidden: plan.hides.length,
     keptManualHidden: plan.keptManualHidden,
     leadsError,
     samples: {
       created: sample(plan.creates.map((c) => c.name)),
       unhidden: sample(plan.unhides.map((u) => u.name)),
-      hidden: sample(plan.hides.map((h) => h.name)),
     },
   }
 }

@@ -19,8 +19,9 @@ let cache: { classId: number; computedAt: number; roster: Set<string> } | null =
 //
 // Everyone booked into the class gets a place on the kiosk, even before
 // the nightly sync (src/lib/sync-boost-people.ts) has seen her: a missing
-// account is created here, and one the sync hid is shown again. An account
-// an admin hid stays hidden.
+// account is created here, and a hidden one is shown again - even one an
+// admin hid, since she's training right now (an active account matching
+// her still wins, so a hidden duplicate stays hidden).
 export async function getLiveClassRoster(classId: number): Promise<Set<string>> {
   if (cache && cache.classId === classId && Date.now() - cache.computedAt < CACHE_TTL_MS) {
     return cache.roster
@@ -81,7 +82,8 @@ async function resolveParticipant(
 
   switch (match.kind) {
     case 'active':
-    case 'unhide': {
+    case 'unhide':
+    case 'hidden': {
       const c = self(match.id)
       if (match.linkCustomerId) {
         // Link her for next time (matched by phone/name, customer id not resolved yet)
@@ -90,7 +92,7 @@ async function resolveParticipant(
           .then(() => (c.boostCustomerId = p.customerId))
           .catch(() => {})
       }
-      if (match.kind === 'unhide') {
+      if (match.kind !== 'active') {
         await prisma.user.update({
           where: { id: c.id },
           data: { isActive: true, autoHidden: false, boostInactiveSince: null },
@@ -100,7 +102,6 @@ async function resolveParticipant(
       }
       return c.id
     }
-    case 'hidden':
     case 'skip':
       return null
     case 'create':
