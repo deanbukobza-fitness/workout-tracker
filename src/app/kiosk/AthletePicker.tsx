@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Input } from '@/components/ui/input'
 import { Search, Users } from 'lucide-react'
 import { tapCard, tapPill } from '@/components/kiosk/tap-styles'
+import { compareAthleteNames } from '@/lib/name-order'
 
 export interface Athlete {
   id: string
@@ -61,7 +62,7 @@ export default function AthletePicker({ liveClassId, basePath = '/kiosk', onPick
 
   const known = new Set(athletes.map((a) => a.id))
   const allAthletes = [...athletes, ...rosterAthletes.filter((a) => !known.has(a.id))].sort((a, b) =>
-    a.name.localeCompare(b.name, 'he')
+    compareAthleteNames(a.name, b.name)
   )
   const isFiltering = !!rosterIds && !showAll
   const base = isFiltering ? allAthletes.filter((a) => rosterIds!.has(a.id)) : allAthletes
