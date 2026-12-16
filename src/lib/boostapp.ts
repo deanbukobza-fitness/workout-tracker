@@ -132,7 +132,12 @@ export function jerusalemNow(): { date: string; time: string } {
 // carries no participant data; see getClassParticipants for that.
 export async function getLiveClasses(): Promise<BoostClass[]> {
   const { date, time } = jerusalemNow()
+  return (await listStrengthClasses(date)).filter((c) => isLiveAt(c, time))
+}
 
+// Every strength class on a date (YYYY-MM-DD, Jerusalem), cancelled ones
+// left out, earliest first
+export async function listStrengthClasses(date: string): Promise<BoostClass[]> {
   const data = await boostFetch<{
     days: { classes: ({ class: BoostClass } | BoostClass)[] }[]
   }>(`/api/classes?from=${date}&to=${date}`)
@@ -143,11 +148,9 @@ export async function getLiveClasses(): Promise<BoostClass[]> {
     .map((s) => s.trim())
     .filter(Boolean)
 
-  return allClasses.filter((c) => {
-    if (c.isCancelled) return false
-    const isStrength = strengthSectionNames.some((n) => c.section?.name?.includes(n))
-    return isStrength && isLiveAt(c, time)
-  })
+  return allClasses
+    .filter((c) => !c.isCancelled && strengthSectionNames.some((n) => c.section?.name?.includes(n)))
+    .sort((a, b) => a.startTime.localeCompare(b.startTime))
 }
 
 // Athletes arrive early - a class counts as live from this many minutes
