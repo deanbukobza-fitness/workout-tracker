@@ -26,6 +26,34 @@ export function todayDateOnly(): Date {
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
 }
 
+// The UTC instants a Jerusalem calendar day (YYYY-MM-DD) starts and ends at
+// - [start, end) - right across daylight-saving changes
+export function jerusalemDayRange(date: string): { start: Date; end: Date } {
+  const [y, m, d] = date.split('-').map(Number)
+  // Jerusalem's offset from UTC (2 or 3 hours) at an instant
+  const offsetAt = (instant: Date) =>
+    new Date(instant.toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' })).getTime() -
+    new Date(instant.toLocaleString('en-US', { timeZone: 'UTC' })).getTime()
+  const startOf = (year: number, month: number, day: number) => {
+    const utcMidnight = new Date(Date.UTC(year, month - 1, day))
+    // Twice: the offset at UTC midnight can already be past a clock change
+    // that happens after local midnight
+    const first = new Date(utcMidnight.getTime() - offsetAt(utcMidnight))
+    return new Date(utcMidnight.getTime() - offsetAt(first))
+  }
+  const next = new Date(Date.UTC(y, m - 1, d + 1))
+  return {
+    start: startOf(y, m, d),
+    end: startOf(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()),
+  }
+}
+
+// A Jerusalem calendar date (YYYY-MM-DD) moved by `days`
+export function shiftDate(date: string, days: number): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
+}
+
 // Days since a date
 export function daysSince(date: Date | string): number {
   const d = typeof date === 'string' ? new Date(date) : date
