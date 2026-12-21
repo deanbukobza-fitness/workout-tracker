@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, Trophy } from 'lucide-react'
+import LevelLadder from '@/components/progress/LevelLadder'
 import { tapCard, tapPill } from '@/components/kiosk/tap-styles'
 
 export interface ExerciseChoiceItem {
@@ -48,11 +49,7 @@ export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick
             <span className="text-base font-semibold tabular-nums">{item.best}</span>
           </span>
         )}
-        {item.level && (
-          <span className="mt-2 block text-sm text-muted-foreground">
-            הרמה שלך: <span className="font-semibold text-primary">{item.level}</span>
-          </span>
-        )}
+        {item.level && <LevelLadder current={item.level} className="mt-3" />}
       </div>
       {/* Points forward (left, in RTL) - this card leads somewhere */}
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
