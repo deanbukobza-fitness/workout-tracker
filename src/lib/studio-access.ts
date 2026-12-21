@@ -1,6 +1,8 @@
 import { prisma } from '@/lib/prisma'
 import { normalizePhone } from '@/lib/phone-utils'
 import {
+  findCustomerByPhone,
+  findLeadByPhone,
   getClassParticipants,
   getOpenClasses,
   isCancelledStatus,
@@ -47,6 +49,45 @@ export async function classesBookedBy(athleteId: string): Promise<BoostClass[]> 
   return booked
 }
 
+// An athlete with this phone number - or, if we don't have her yet (a lead
+// the sync hasn't brought in, an old lead), the BoostApp customer or lead
+// with it, brought in the way the sync does. Used by the admin's test code.
+async function findOrBringInByPhone(phone: string): Promise<string | null> {
+  // Visible accounts first; a hidden one with this number is shown again
+  const existing = await prisma.user.findFirst({
+    where: { role: 'ATHLETE', phone },
+    select: { id: true, isActive: true },
+    orderBy: { isActive: 'desc' },
+  })
+  if (existing) {
+    if (!existing.isActive) {
+      await prisma.user.update({ where: { id: existing.id }, data: { isActive: true, autoHidden: false } })
+    }
+    return existing.id
+  }
+
+  const customer = await findCustomerByPhone(phone)
+  const person = customer
+    ? { customerId: customer.id, name: customer.name }
+    : await findLeadByPhone(phone)
+  if (!person) return null
+
+  const linked = await prisma.user.findUnique({
+    where: { boostCustomerId: person.customerId },
+    select: { id: true, role: true },
+  })
+  if (linked) {
+    if (linked.role !== 'ATHLETE') return null
+    await prisma.user.update({ where: { id: linked.id }, data: { isActive: true, autoHidden: false } })
+    return linked.id
+  }
+  const created = await prisma.user.create({
+    data: { name: person.name.trim() || phone, phone, role: 'ATHLETE', boostCustomerId: person.customerId },
+    select: { id: true },
+  })
+  return created.id
+}
+
 // First scan: find her by the phone number she typed. Only someone booked
 // into an open class is found (`testMode`: anyone with that number - for the
 // admin's test code, outside classes).
@@ -58,11 +99,8 @@ export async function identifyByPhone(
   if (!phone) return null
 
   if (testMode) {
-    const athlete = await prisma.user.findFirst({
-      where: { role: 'ATHLETE', isActive: true, phone },
-      select: { id: true },
-    })
-    return athlete ? { athleteId: athlete.id, classes: [] } : null
+    const athleteId = await findOrBringInByPhone(phone)
+    return athleteId ? { athleteId, classes: [] } : null
   }
 
   for (const c of await getOpenClasses()) {
