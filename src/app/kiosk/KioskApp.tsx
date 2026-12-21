@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { AlertTriangle, RotateCw } from 'lucide-react'
+import { AlertTriangle, ChevronRight, RotateCw, Search } from 'lucide-react'
+import ExerciseSearch from '@/components/kiosk/ExerciseSearch'
+import { tapPill } from '@/components/kiosk/tap-styles'
 import AthletePicker, { type Athlete } from './AthletePicker'
 import ExerciseChoiceView, { type ExerciseChoiceItem } from '@/components/kiosk/ExerciseChoiceView'
 import KeyExerciseLogger, { type BackgroundSave } from '@/components/logging/KeyExerciseLogger'
@@ -13,6 +15,7 @@ import { headlineBest } from '@/lib/headline-best'
 type Screen =
   | { kind: 'names' }
   | { kind: 'exercises'; athlete: Athlete }
+  | { kind: 'search'; athlete: Athlete }
   | { kind: 'logger'; athlete: Athlete; exerciseId: string }
 
 interface PendingSave {
@@ -28,7 +31,10 @@ interface Props {
   // Server-rendered parts of the names screen (logo, class, QR code)
   header: ReactNode
   liveClassIds: number[]
-  keyExercises: ExerciseChoiceItem[]
+  // Today's workout, station by station (or the month exercises)
+  exercises: ExerciseChoiceItem[]
+  // Every exercise with equipment, for "תרגיל אחר"
+  searchable: { id: string; name: string }[]
 }
 
 const LIVE_CHECK_MS = 60_000
@@ -38,7 +44,7 @@ const sameIds = (a: number[], b: number[]) => [...a].sort().join() === [...b].so
 // back to the server between them. An athlete's data loads the moment she
 // taps her name, saving happens in the background (with retry), and the
 // name list stays loaded underneath, so every tap responds at once.
-export default function KioskApp({ header, liveClassIds, keyExercises }: Props) {
+export default function KioskApp({ header, liveClassIds, exercises, searchable }: Props) {
   const [screen, setScreen] = useState<Screen>({ kind: 'names' })
   const [resetSignal, setResetSignal] = useState(0)
   const [athleteData, setAthleteData] = useState<Record<string, LoggerData[] | 'error'>>({})
@@ -88,6 +94,30 @@ export default function KioskApp({ header, liveClassIds, keyExercises }: Props) 
   useEffect(() => {
     window.scrollTo({ top: 0 })
   }, [screen])
+
+  // An exercise picked from search isn't among the ones loaded ahead -
+  // load it on its own when its screen opens
+  const loadingExtra = useRef(new Set<string>())
+  useEffect(() => {
+    if (screen.kind !== 'logger') return
+    const { athlete, exerciseId } = screen
+    const data = athleteData[athlete.id]
+    if (!Array.isArray(data) || data.some((e) => e.exerciseId === exerciseId)) return
+    const key = `${athlete.id}:${exerciseId}`
+    if (loadingExtra.current.has(key)) return
+    loadingExtra.current.add(key)
+    fetch(`/api/kiosk/athletes/${athlete.id}/exercises/${exerciseId}`)
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((extra: LoggerData) =>
+        setAthleteData((prev) => {
+          const list = prev[athlete.id]
+          if (!Array.isArray(list) || list.some((e) => e.exerciseId === extra.exerciseId)) return prev
+          return { ...prev, [athlete.id]: [...list, extra] }
+        })
+      )
+      .catch(() => setAthleteData((prev) => ({ ...prev, [athlete.id]: 'error' })))
+      .finally(() => loadingExtra.current.delete(key))
+  }, [screen, athleteData])
 
   // ── background saving ──
   const sendNow = useCallback(async (item: PendingSave) => {
@@ -236,10 +266,43 @@ export default function KioskApp({ header, liveClassIds, keyExercises }: Props) 
       {screen.kind === 'exercises' && (
         <ExerciseChoiceView
           athleteName={screen.athlete.name}
-          items={withBest(keyExercises, athleteData[screen.athlete.id])}
+          items={withBest(exercises, athleteData[screen.athlete.id])}
+          listTitle="תרגילים לבניית התקדמות"
           onPick={(exerciseId) => setScreen({ kind: 'logger', athlete: screen.athlete, exerciseId })}
           back={{ label: 'חזרה לבחירת מתאמנת', onClick: backToNames }}
+          footer={
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => setScreen({ kind: 'search', athlete: screen.athlete })}
+                className={`${tapPill} text-base`}
+              >
+                <Search size={18} />
+                תרגיל אחר
+              </button>
+            </div>
+          }
         />
+      )}
+
+      {screen.kind === 'search' && (
+        <div className="min-h-screen bg-background">
+          <div className="max-w-xl mx-auto px-5 py-8 space-y-6">
+            <button
+              type="button"
+              onClick={() => setScreen({ kind: 'exercises', athlete: screen.athlete })}
+              className={`${tapPill} text-sm`}
+            >
+              <ChevronRight size={18} />
+              חזרה לתוכנית של היום
+            </button>
+            <h1 className="text-2xl font-semibold text-center">איזה תרגיל?</h1>
+            <ExerciseSearch
+              exercises={searchable}
+              onPick={(exerciseId) => setScreen({ kind: 'logger', athlete: screen.athlete, exerciseId })}
+            />
+          </div>
+        </div>
       )}
 
       {screen.kind === 'logger' && (

@@ -23,6 +23,8 @@ export default async function KioskAthletePage({ params }: Params) {
       athleteName={athlete.name}
       basePath={`/kiosk/${athlete.id}`}
       back={{ href: '/kiosk', label: 'חזרה לבחירת מתאמנת' }}
+      wholePlan
+      listTitle="תרגילים לבניית התקדמות"
     />
   )
 }

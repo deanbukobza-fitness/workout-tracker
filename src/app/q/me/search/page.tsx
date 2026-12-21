@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
-import { prisma } from '@/lib/prisma'
+import { getSearchableExercises } from '@/lib/key-exercises'
 import { getQrAccess } from '@/lib/qr-access'
 import { tapPill } from '@/components/kiosk/tap-styles'
-import ExerciseSearch from './ExerciseSearch'
+import ExerciseSearch from '@/components/kiosk/ExerciseSearch'
 
 // Any exercise she can progress in - active, with equipment - beyond today's
 // workout
@@ -13,11 +13,7 @@ export default async function QrExerciseSearchPage() {
   if (!access) redirect('/q/studio')
   if (!access.athleteId) redirect('/q/studio/phone')
 
-  const exercises = await prisma.exercise.findMany({
-    where: { isActive: true, NOT: { equipment: { isEmpty: true } } },
-    select: { id: true, name: true },
-    orderBy: { name: 'asc' },
-  })
+  const exercises = await getSearchableExercises()
 
   return (
     <div className="min-h-screen bg-background">
@@ -27,7 +23,7 @@ export default async function QrExerciseSearchPage() {
           חזרה לתוכנית של היום
         </Link>
         <h1 className="text-2xl font-semibold text-center">איזה תרגיל?</h1>
-        <ExerciseSearch exercises={exercises} />
+        <ExerciseSearch exercises={exercises} basePath="/q/me" />
       </div>
     </div>
   )

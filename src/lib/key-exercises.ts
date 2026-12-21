@@ -95,3 +95,34 @@ export async function getTodaysPlanExercises(): Promise<PlanExercise[]> {
     .filter((p) => p.exercise.isActive && p.exercise.equipment.length > 0)
     .map((p) => ({ stationNumber: p.stationNumber, exercise: p.exercise, isKey: keyIds.has(p.exercise.id) }))
 }
+
+export interface ListedExercise {
+  slot: number
+  // "תחנה 3" / "תחנה 3 · תרגיל חודש" - none for the month-exercise fallback
+  caption?: string
+  exercise: Exercise
+}
+
+// What an athlete chooses from (kiosk and phone): today's workout station by
+// station, or - with no workout in the plan calendar today - the month
+// exercises
+export async function getTodaysExerciseList(): Promise<ListedExercise[]> {
+  const plan = await getTodaysPlanExercises()
+  if (plan.length > 0) {
+    return plan.map((p, i) => ({
+      slot: i + 1,
+      caption: p.isKey ? `תחנה ${p.stationNumber} · תרגיל חודש` : `תחנה ${p.stationNumber}`,
+      exercise: p.exercise,
+    }))
+  }
+  return (await getTodaysKeyExercises()).map(({ slot, exercise }) => ({ slot, exercise }))
+}
+
+// Every exercise she can progress in (active, with equipment), for search
+export function getSearchableExercises() {
+  return prisma.exercise.findMany({
+    where: { isActive: true, NOT: { equipment: { isEmpty: true } } },
+    select: { id: true, name: true },
+    orderBy: { name: 'asc' },
+  })
+}
