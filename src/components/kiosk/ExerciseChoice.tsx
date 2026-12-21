@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react'
-import { getTodaysKeyExercises, getTodaysPlanExercises } from '@/lib/key-exercises'
+import { getTodaysExerciseList, getTodaysKeyExercises, type ListedExercise } from '@/lib/key-exercises'
 import { formatPerformance } from '@/lib/equipment'
 import { getExerciseHistory } from '@/lib/personal-best'
 import { headlineBest } from '@/lib/headline-best'
-import ExerciseChoiceView, { type ExerciseChoiceItem } from '@/components/kiosk/ExerciseChoiceView'
-import type { Exercise } from '@/generated/prisma/client'
+import ExerciseChoiceView from '@/components/kiosk/ExerciseChoiceView'
 
 interface Props {
   athleteId: string
@@ -29,30 +28,21 @@ export default async function ExerciseChoice({
   footer,
   listTitle,
 }: Props) {
-  let entries: (Omit<ExerciseChoiceItem, 'best'> & { exercise: Exercise })[] = []
-  if (wholePlan) {
-    entries = (await getTodaysPlanExercises()).map((p, i) => ({
-      slot: i + 1,
-      caption: p.isKey ? `תחנה ${p.stationNumber} · תרגיל חודש` : `תחנה ${p.stationNumber}`,
-      exerciseId: p.exercise.id,
-      exerciseName: p.exercise.name,
-      exercise: p.exercise,
-    }))
-  }
-  if (entries.length === 0) {
-    entries = (await getTodaysKeyExercises()).map(({ slot, exercise }) => ({
-      slot,
-      exerciseId: exercise.id,
-      exerciseName: exercise.name,
-      exercise,
-    }))
-  }
+  const entries: ListedExercise[] = wholePlan
+    ? await getTodaysExerciseList()
+    : (await getTodaysKeyExercises()).map(({ slot, exercise }) => ({ slot, exercise }))
 
   // Her record in each, today included (nothing excluded from history)
   const items = await Promise.all(
-    entries.map(async ({ exercise, ...item }) => {
+    entries.map(async ({ slot, caption, exercise }) => {
       const best = headlineBest(exercise, await getExerciseHistory(athleteId, exercise))
-      return { ...item, best: best ? formatPerformance(best) : null }
+      return {
+        slot,
+        caption,
+        exerciseId: exercise.id,
+        exerciseName: exercise.name,
+        best: best ? formatPerformance(best) : null,
+      }
     })
   )
   return (

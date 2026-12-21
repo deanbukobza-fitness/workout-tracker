@@ -2,7 +2,7 @@ import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
 import { getLiveClasses, type BoostClass } from '@/lib/boostapp'
 import KioskApp from './KioskApp'
-import { getTodaysKeyExercises } from '@/lib/key-exercises'
+import { getSearchableExercises, getTodaysExerciseList } from '@/lib/key-exercises'
 import Logo from '@/components/shared/Logo'
 import QrCard from '@/components/kiosk/QrCard'
 
@@ -19,7 +19,8 @@ export default async function KioskPage() {
     // works for logging, just without the "current class" label
   }
 
-  const keyExercises = await getTodaysKeyExercises()
+  // Today's workout (exercises with equipment), and every exercise for search
+  const [exerciseList, searchable] = await Promise.all([getTodaysExerciseList(), getSearchableExercises()])
 
   // Rendered once here; the screens after it run in the browser (KioskApp)
   const header = (
@@ -47,11 +48,13 @@ export default async function KioskPage() {
     <KioskApp
       header={header}
       liveClassIds={liveClasses.map((c) => c.id)}
-      keyExercises={keyExercises.map(({ slot, exercise }) => ({
+      exercises={exerciseList.map(({ slot, caption, exercise }) => ({
         slot,
+        caption,
         exerciseId: exercise.id,
         exerciseName: exercise.name,
       }))}
+      searchable={searchable}
     />
   )
 }
