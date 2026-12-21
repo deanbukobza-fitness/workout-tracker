@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return to('/q/studio/phone?error=unavailable')
   }
-  if (!found) return to('/q/studio/phone?error=not-found')
+  if (!found) return to(`/q/studio/phone?error=${testMode ? 'test-not-found' : 'not-found'}`)
 
   const res = to('/q/me')
   res.cookies.set(QR_ATHLETE_COOKIE, sealAthleteId(found.athleteId), qrCookieOptions(QR_ATHLETE_MAX_AGE_SECONDS))
