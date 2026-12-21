@@ -271,6 +271,13 @@ interface BoostLead {
 
 const LEAD_WINDOW_DAYS = 364 // the endpoint refuses a window over 365 days
 
+// A lead (any status, any age - phone lookups skip the date window) by phone
+export async function findLeadByPhone(phone: string): Promise<BoostPerson | null> {
+  const data = await boostFetch<{ leads: BoostLead[] }>(`/api/leads?phone=${encodeURIComponent(phone)}`)
+  const lead = data.leads.find((l) => l.clientId)
+  return lead ? { customerId: lead.clientId, name: lead.name, phone: lead.phone } : null
+}
+
 // A Jerusalem calendar date (YYYY-MM-DD) `days` days ago
 export function jerusalemDateDaysAgo(days: number): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(
