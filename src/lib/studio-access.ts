@@ -52,7 +52,7 @@ export async function classesBookedBy(athleteId: string): Promise<BoostClass[]> 
 // An athlete with this phone number - or, if we don't have her yet (a lead
 // the sync hasn't brought in, an old lead), the BoostApp customer or lead
 // with it, brought in the way the sync does. Used by the admin's test code.
-async function findOrBringInByPhone(phone: string): Promise<string | null> {
+export async function findOrBringInByPhone(phone: string): Promise<string | null> {
   // Visible accounts first; a hidden one with this number is shown again
   const existing = await prisma.user.findFirst({
     where: { role: 'ATHLETE', phone },

@@ -1,5 +1,6 @@
 import { Smartphone } from 'lucide-react'
 import Logo from '@/components/shared/Logo'
+import { getQrAccess } from '@/lib/qr-access'
 
 const ERRORS: Record<string, string> = {
   'not-found': 'לא מצאנו את המספר הזה ברשימת הרשומות לשיעור שמתקיים עכשיו. אפשר להזין בקיוסק.',
@@ -13,6 +14,9 @@ type Props = { searchParams: Promise<{ error?: string }> }
 // gave the studio), and the phone remembers her after that
 export default async function StudioPhonePage({ searchParams }: Props) {
   const { error } = await searchParams
+  // The admin's test pass is on this phone (any athlete may enter, no class)
+  const access = await getQrAccess()
+  const testMode = !!access && access.classIds.length === 0
   return (
     <div className="min-h-screen bg-background px-5 py-10">
       <div className="max-w-sm mx-auto space-y-6">
@@ -21,6 +25,11 @@ export default async function StudioPhonePage({ searchParams }: Props) {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-primary">
             <Smartphone size={26} strokeWidth={1.75} />
           </div>
+          {testMode && (
+            <span className="inline-block rounded-full bg-secondary px-3 py-1 text-xs font-medium text-primary">
+              קוד בדיקה פעיל
+            </span>
+          )}
           <h1 className="text-xl font-semibold">מה מספר הטלפון שלך?</h1>
           <p className="text-sm text-muted-foreground">
             המספר שרשום אצלנו בסטודיו. רק בפעם הראשונה - אחר כך הטלפון יזכור אותך.
