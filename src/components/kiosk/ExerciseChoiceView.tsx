@@ -12,6 +12,8 @@ export interface ExerciseChoiceItem {
   // Her record in it (e.g. "12.5 ק״ג בכל צד × 8 חזרות"), so a glance at
   // this screen is enough - no need to open the exercise to see it
   best?: string | null
+  // Her level in it, when the exercise has real levels
+  level?: string | null
 }
 
 interface Props {
@@ -44,6 +46,11 @@ export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick
             <Trophy size={16} strokeWidth={2} className="shrink-0" />
             <span className="whitespace-nowrap text-sm">השיא שלך:</span>
             <span className="text-base font-semibold tabular-nums">{item.best}</span>
+          </span>
+        )}
+        {item.level && (
+          <span className="mt-2 block text-sm text-muted-foreground">
+            הרמה שלך: <span className="font-semibold text-primary">{item.level}</span>
           </span>
         )}
       </div>

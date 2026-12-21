@@ -216,7 +216,13 @@ export default function SetInput({ exercise, history, value, onChange, size = 'l
         </div>
       )}
 
-      <div className={`flex gap-4 items-start ${kind === 'WEIGHT' ? '' : 'max-w-[15rem] mx-auto'}`}>
+      {/* Weight and reps side by side, or stacked on a narrow phone so the
+          weight (e.g. 12.5) fits its field */}
+      <div
+        className={`flex gap-4 ${
+          kind === 'WEIGHT' ? 'flex-col sm:flex-row sm:items-start' : 'items-start max-w-[15rem] mx-auto'
+        }`}
+      >
         {kind === 'WEIGHT' && (
           <Stepper
             label={weightFieldLabel(equipment)}

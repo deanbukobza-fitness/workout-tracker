@@ -13,6 +13,7 @@ import { ChevronDown, ChevronUp, ChevronRight, Trophy, Check, Pencil } from 'luc
 import SetInput, { bestFor, initialEntry } from '@/components/logging/SetInput'
 import { startSession, type StartSession } from '@/components/logging/start-session'
 import { bestWithToday } from '@/lib/headline-best'
+import { levelStatus } from '@/lib/level-progress'
 import { tapPill } from '@/components/kiosk/tap-styles'
 import {
   equipmentShortLabel,
@@ -112,6 +113,8 @@ export default function KeyExerciseLogger({
   // Her record for what's selected, today's set included (shown above);
   // the record to beat for a new record is `bestFor`, without today
   const personalBest = bestWithToday(exercise, history, entry, sets)
+  // Her level and the set that takes her to the next one (real levels only)
+  const levels = levelStatus(exercise, benchmarks, personalBest, bodyweightKg, ageYears)
   // With a separate record per equipment, say which one the record is for
   const perEquipment = exercise.equipment.length > 1 && !(kind === 'WEIGHT' && exercise.compareByTotal)
   const [error, setError] = useState<string | null>(null)
@@ -331,6 +334,29 @@ export default function KeyExerciseLogger({
             </div>
           )}
           <div className="text-xs text-muted-foreground mt-1">{personalBest.date}</div>
+          {levels && (
+            <div className="mt-3 space-y-0.5 border-t border-pr/30 pt-3 text-sm">
+              <div>
+                {levels.current ? (
+                  <>
+                    הרמה שלך: <span className="font-semibold text-primary">{levels.current}</span>
+                  </>
+                ) : (
+                  'עוד לא ברמה הראשונה'
+                )}
+              </div>
+              {levels.next ? (
+                <div className="text-muted-foreground">
+                  לרמת {levels.next.label}:{' '}
+                  <span className="font-medium text-foreground tabular-nums">
+                    {formatPerformance(levels.next.target)}
+                  </span>
+                </div>
+              ) : (
+                <div className="text-muted-foreground">הגעת לרמה הגבוהה ביותר</div>
+              )}
+            </div>
+          )}
         </div>
       ) : null}
 

@@ -11,6 +11,7 @@ import { startSession } from '@/components/logging/start-session'
 import type { LoggerData } from '@/lib/logger-data'
 import { formatPerformance } from '@/lib/equipment'
 import { headlineBest } from '@/lib/headline-best'
+import { levelStatus } from '@/lib/level-progress'
 
 type Screen =
   | { kind: 'names' }
@@ -328,7 +329,8 @@ function withBest(
   return items.map((item) => {
     const e = data.find((d) => d.exerciseId === item.exerciseId)
     const best = e ? headlineBest(e.exercise, e.history, e.initialSets) : null
-    return { ...item, best: best ? formatPerformance(best) : null }
+    const level = e ? levelStatus(e.exercise, e.benchmarks, best, e.bodyweightKg, e.ageYears) : null
+    return { ...item, best: best ? formatPerformance(best) : null, level: level?.current ?? null }
   })
 }
 
