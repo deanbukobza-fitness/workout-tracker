@@ -5,12 +5,15 @@ import { kindOfSet, ladderFor, setScore, type ExerciseEquipment, type SetPerform
 // to the next one. Pure and client-safe.
 
 export interface LevelStatus {
-  // Her level, or null while still below the first one
-  current: string | null
-  // The next level and the set that reaches it, at her reps with the same
+  // Her level - the first one while still below its threshold
+  current: string
+  // The next level and the 8-rep set that reaches it, with the same
   // equipment (null at the top level)
   next: { label: string; target: SetPerformance } | null
 }
+
+// The next level is always shown as an 8-rep max (8RM)
+const TARGET_REPS = 8
 
 // The smallest weight that exists for the equipment at or above `needed`
 function weightAtLeast(equipment: SetPerformance['equipment'], needed: number): number {
@@ -34,25 +37,27 @@ export function levelStatus(
   const main = exercise.equipment[0] ?? null
   if (!exercise.compareByTotal && (best.equipment ?? main) !== main) return null
 
+  // Thresholds are 1RM; her set counts as its estimated 1RM (Brzycki - see
+  // calculations.ts), whatever weight and reps she did
   const score = setScore(exercise, best)
-  const current = assignLevel(score, benchmarks, bodyweightKg, ageYears)
-  const next = [...benchmarks]
-    .sort((a, b) => a.levelOrder - b.levelOrder)
-    .find((b) => b.levelOrder > (current?.levelOrder ?? 0))
-  if (!next) return { current: current?.label ?? null, next: null }
+  const sorted = [...benchmarks].sort((a, b) => a.levelOrder - b.levelOrder)
+  // Below the first threshold she's still at the first level
+  const current = assignLevel(score, benchmarks, bodyweightKg, ageYears) ?? sorted[0]
+  const next = sorted.find((b) => b.levelOrder > current.levelOrder)
+  if (!next) return { current: current.label, next: null }
 
-  // Brzycki, solved for the weight: 1RM = w * 36 / (37 - reps)
+  // The next level as an 8-rep set (always 8, whatever reps she did):
+  // Brzycki solved for the weight - 1RM = w * 36 / (37 - 8)
   const threshold = thresholdFor(next, bodyweightKg, ageYears)
-  const reps = Math.min(best.reps, 36)
-  let load = reps <= 1 ? threshold : (threshold * (37 - reps)) / 36
+  let load = (threshold * (37 - TARGET_REPS)) / 36
   // Two dumbbells count together when comparing by total - each is half
   if (exercise.compareByTotal && best.equipment === 'DUMBBELL') load /= 2
 
   return {
-    current: current?.label ?? null,
+    current: current.label,
     next: {
       label: next.label,
-      target: { ...best, weight: weightAtLeast(best.equipment, load) },
+      target: { ...best, weight: weightAtLeast(best.equipment, load), reps: TARGET_REPS },
     },
   }
 }

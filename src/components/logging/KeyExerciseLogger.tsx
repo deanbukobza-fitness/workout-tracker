@@ -338,7 +338,6 @@ export default function KeyExerciseLogger({
           {levels && (
             <div className="mt-3 space-y-0.5 border-t border-pr/30 pt-3 text-sm">
               <LevelLadder current={levels.current} className="pb-1" />
-              {!levels.current && <div className="text-muted-foreground">עוד לא ברמה הראשונה</div>}
               {levels.next ? (
                 <div className="text-muted-foreground">
                   לרמת {levels.next.label}:{' '}
