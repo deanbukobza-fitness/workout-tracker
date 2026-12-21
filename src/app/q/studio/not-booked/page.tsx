@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { CalendarX } from 'lucide-react'
 import Logo from '@/components/shared/Logo'
 
@@ -30,12 +29,13 @@ export default async function StudioNotBookedPage({ searchParams }: Props) {
           </>
         )}
         <div className="flex flex-col items-center gap-3 pt-2">
-          <Link href="/q/studio" className="font-medium text-primary underline-offset-4 hover:underline">
+          {/* Plain links: these routes act (check, sign out) - never prefetch them */}
+          <a href="/q/studio" className="font-medium text-primary underline-offset-4 hover:underline">
             לבדוק שוב
-          </Link>
-          <Link href="/q/studio/switch" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          </a>
+          <a href="/q/studio/switch" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
             זו לא את? החליפי משתמשת
-          </Link>
+          </a>
         </div>
       </div>
     </div>

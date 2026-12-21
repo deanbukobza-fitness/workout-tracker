@@ -20,7 +20,9 @@ interface Props {
   // Links (phone pages) or callbacks (the kiosk's single screen)
   hrefFor?: (exerciseId: string) => string
   onPick?: (exerciseId: string) => void
-  back: { label: string; href?: string; onClick?: () => void }
+  // `plain`: a full page load, never prefetched - for a link that does
+  // something (like signing out), not just shows a page
+  back: { label: string; href?: string; onClick?: () => void; plain?: boolean }
   // Under the list (e.g. "another exercise")
   footer?: ReactNode
 }
@@ -38,7 +40,7 @@ export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick
         {item.best && (
           <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-success-soft px-4 py-1.5 text-success">
             <Trophy size={16} strokeWidth={2} className="shrink-0" />
-            <span className="text-sm">השיא שלך:</span>
+            <span className="whitespace-nowrap text-sm">השיא שלך:</span>
             <span className="text-base font-semibold tabular-nums">{item.best}</span>
           </span>
         )}
@@ -58,6 +60,11 @@ export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick
             <ChevronRight size={18} />
             {back.label}
           </button>
+        ) : back.plain ? (
+          <a href={back.href ?? '/'} className={`${tapPill} mb-6 text-sm`}>
+            <ChevronRight size={18} />
+            {back.label}
+          </a>
         ) : (
           <Link href={back.href ?? '/'} className={`${tapPill} mb-6 text-sm`}>
             <ChevronRight size={18} />

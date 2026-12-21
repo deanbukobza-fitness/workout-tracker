@@ -24,7 +24,7 @@ export default async function QrMePage() {
       athleteId={access.athleteId}
       athleteName={athlete.name}
       basePath="/q/me"
-      back={{ href: '/q/studio/switch', label: 'זו לא את? החליפי משתמשת' }}
+      back={{ href: '/q/studio/switch', label: 'זו לא את? החליפי משתמשת', plain: true }}
       wholePlan
       footer={
         <div className="flex justify-center">
