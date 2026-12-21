@@ -25,9 +25,25 @@ export default async function AdminKiosksPage() {
 
       <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4">
         <div>
+          <div className="font-medium text-sm">קוד QR לכניסה</div>
+          <div className="text-xs text-muted-foreground">
+            קוד קבוע להדפסה ולתלייה בכניסה: מתאמנת שרשומה לשיעור שמתקיים עכשיו מזינה ממנו את כל האימון
+            מהטלפון.
+          </div>
+        </div>
+        <Link
+          href="/admin/kiosks/entrance-qr"
+          className="shrink-0 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-secondary"
+        >
+          הצג להדפסה
+        </Link>
+      </div>
+
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4">
+        <div>
           <div className="font-medium text-sm">בדיקת קוד QR</div>
           <div className="text-xs text-muted-foreground">
-            בקיוסק הקוד מופיע רק בזמן שיעור כוח. כאן אפשר לנסות את ההזנה מהטלפון בכל זמן.
+            הקוד בכניסה נפתח רק בזמן שיעור. כאן אפשר לנסות את ההזנה מהטלפון בכל זמן.
           </div>
         </div>
         <Link

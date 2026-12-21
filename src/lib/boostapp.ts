@@ -156,6 +156,26 @@ export async function listStrengthClasses(date: string): Promise<BoostClass[]> {
 // Athletes arrive early - a class counts as live from this many minutes
 // before it starts, so her name is already on the kiosk when she walks in
 export const EARLY_MINUTES = 15
+// Phones keep working this long after a class ends, to log what's left
+export const OPEN_AFTER_MINUTES = 60
+
+// Whether a class is open for phones at `time` (HH:mm): from EARLY_MINUTES
+// before it starts until OPEN_AFTER_MINUTES after it ends
+export function isOpenAt(c: { startTime: string; endTime: string }, time: string): boolean {
+  const now = toMinutes(time)
+  return toMinutes(c.startTime) - EARLY_MINUTES <= now && now <= toMinutes(c.endTime) + OPEN_AFTER_MINUTES
+}
+
+// Today's strength classes open for phones right now
+export async function getOpenClasses(): Promise<BoostClass[]> {
+  const { date, time } = jerusalemNow()
+  return (await listStrengthClasses(date)).filter((c) => isOpenAt(c, time))
+}
+
+// Minutes from `time` (HH:mm) until a class's end - negative once it's over
+export function minutesUntilEnd(c: { endTime: string }, time: string): number {
+  return toMinutes(c.endTime) - toMinutes(time)
+}
 
 const toMinutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number)

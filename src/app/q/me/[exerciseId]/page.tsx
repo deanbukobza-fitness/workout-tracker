@@ -7,8 +7,8 @@ type Params = { params: Promise<{ exerciseId: string }> }
 // The logger on her own phone - same screen as the kiosk
 export default async function QrExercisePage({ params }: Params) {
   const access = await getQrAccess()
-  if (!access) redirect('/q/expired')
-  if (!access.athleteId) redirect('/q/pick')
+  if (!access) redirect('/q/studio')
+  if (!access.athleteId) redirect('/q/studio/phone')
 
   const { exerciseId } = await params
 
@@ -18,7 +18,7 @@ export default async function QrExercisePage({ params }: Params) {
       exerciseId={exerciseId}
       backHref="/q/me"
       finishHref="/q/me"
-      missingAthleteHref="/q/pick"
+      missingAthleteHref="/q/studio/switch"
     />
   )
 }

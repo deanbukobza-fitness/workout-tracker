@@ -1,15 +1,10 @@
 import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
-import { getLiveClasses, jerusalemNow, type BoostClass } from '@/lib/boostapp'
+import { getLiveClasses, type BoostClass } from '@/lib/boostapp'
 import KioskApp from './KioskApp'
 import { getTodaysKeyExercises } from '@/lib/key-exercises'
 import Logo from '@/components/shared/Logo'
 import QrCard from '@/components/kiosk/QrCard'
-
-function toMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(':').map(Number)
-  return h * 60 + m
-}
 
 export default async function KioskPage() {
   const session = await getSession()
@@ -25,11 +20,6 @@ export default async function KioskPage() {
   }
 
   const keyExercises = await getTodaysKeyExercises()
-
-  // The phone code is tied to the class(es) live now, so it only shows then
-  const now = toMinutes(jerusalemNow().time)
-  const minutesLeft =
-    liveClasses.length > 0 ? Math.max(...liveClasses.map((c) => toMinutes(c.endTime))) - now : 0
 
   // Rendered once here; the screens after it run in the browser (KioskApp)
   const header = (
@@ -48,7 +38,7 @@ export default async function KioskPage() {
       </div>
 
       {liveClasses.length > 0 && (
-        <QrCard classIds={liveClasses.map((c) => c.id)} minutesLeft={minutesLeft} />
+        <QrCard />
       )}
     </>
   )

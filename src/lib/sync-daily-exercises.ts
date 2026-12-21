@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { ensureDefaultBenchmarks } from '@/lib/benchmark-levels'
+import { planEntriesFromWorkout, type BuilderWorkout } from '@/lib/workout-plan'
 
 interface TodayMonthlyExerciseItem {
   plan_id: number
@@ -37,7 +38,8 @@ async function loginToWorkoutBuilder(baseUrl: string, email: string, password: s
 
 // Pulls today's scheduled workout plan from workout-builder and, if exactly
 // one is scheduled, replaces today's DailyKeyExercise rows with its 2 key
-// exercises (adding any exercise it doesn't know yet). Run by the nightly cron.
+// exercises (adding any exercise it doesn't know yet), and today's
+// DailyPlanExercise rows with the whole workout. Run by the nightly cron.
 export async function runDailySync(): Promise<DailySyncResult> {
   const baseUrl = process.env.WORKOUT_BUILDER_API_URL
   const email = process.env.WORKOUT_BUILDER_SYNC_EMAIL
@@ -120,6 +122,15 @@ export async function runDailySync(): Promise<DailySyncResult> {
     }),
   ])
 
+  // The whole workout - for phones. Its failure doesn't undo the key
+  // exercises above, which the kiosk depends on.
+  let planExercises: number | string
+  try {
+    planExercises = await syncDayPlan(baseUrl, token, item.workout_id, date)
+  } catch (err) {
+    planExercises = (err as Error).message
+  }
+
   return {
     status: 200,
     body: {
@@ -128,6 +139,47 @@ export async function runDailySync(): Promise<DailySyncResult> {
       plan_label: item.plan_label,
       workout_label: item.workout_label,
       exercises: [slot1Exercise.name, slot2Exercise.name],
+      plan_exercises: planExercises,
     },
   }
+}
+
+// Replaces the day's DailyPlanExercise rows with the workout's exercises.
+// An exercise new to us is added (so the admin sees it under "בלי ציוד" and
+// can give it equipment); one the admin hid stays hidden.
+async function syncDayPlan(baseUrl: string, token: string, workoutId: number, date: Date) {
+  const res = await fetch(`${baseUrl}/workouts/${workoutId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!res.ok) throw new Error(`שליפת האימון מ-workout-builder נכשלה (${res.status})`)
+  const entries = planEntriesFromWorkout((await res.json()) as BuilderWorkout)
+
+  const known = await prisma.exercise.findMany({
+    where: { externalId: { in: entries.map((e) => e.externalId) } },
+    select: { id: true, externalId: true },
+  })
+  const idByExternal = new Map(known.map((e) => [e.externalId!, e.id]))
+  for (const entry of entries) {
+    if (idByExternal.has(entry.externalId)) continue
+    const created = await prisma.exercise.upsert({
+      where: { externalId: entry.externalId },
+      update: {},
+      create: { name: entry.name, externalId: entry.externalId, isActive: true },
+    })
+    await ensureDefaultBenchmarks(created.id)
+    idByExternal.set(entry.externalId, created.id)
+  }
+
+  await prisma.$transaction([
+    prisma.dailyPlanExercise.deleteMany({ where: { date } }),
+    prisma.dailyPlanExercise.createMany({
+      data: entries.map((e) => ({
+        date,
+        position: e.position,
+        stationNumber: e.stationNumber,
+        exerciseId: idByExternal.get(e.externalId)!,
+      })),
+    }),
+  ])
+  return entries.length
 }

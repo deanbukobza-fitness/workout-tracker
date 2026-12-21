@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
       source = 'KIOSK'
     }
   } else {
-    // A phone that scanned the kiosk's QR code - only for the athlete it remembers
+    // A phone that scanned the studio's QR code - only for the athlete it remembers
     const qrAthleteId = (await getQrAccess())?.athleteId ?? null
     if (!qrAthleteId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     if (athleteId !== qrAthleteId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

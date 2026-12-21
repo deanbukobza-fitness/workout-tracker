@@ -2,7 +2,7 @@ import Logo from '@/components/shared/Logo'
 import { QrCode } from 'lucide-react'
 
 // Reached when the scanned code is from a class that's over, or the phone's
-// access ran out - the fix is always the same: scan the code on the iPad
+// access ran out - the fix is always the same: scan the entrance code
 export default function QrExpiredPage() {
   return (
     <div className="min-h-screen bg-background px-5 py-12">
@@ -13,7 +13,7 @@ export default function QrExpiredPage() {
         </div>
         <h1 className="text-xl font-semibold">צריך לסרוק את הקוד מחדש</h1>
         <p className="text-muted-foreground">
-          הקוד הזה כבר לא בתוקף. סרקי את הקוד שמופיע עכשיו על האייפד בסטודיו, ותיכנסי ישר להזנה.
+          הקוד הזה כבר לא בתוקף. סרקי את הקוד שבכניסה לסטודיו, ותיכנסי ישר להזנה.
         </p>
       </div>
     </div>

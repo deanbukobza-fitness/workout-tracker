@@ -1,9 +1,12 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, Trophy } from 'lucide-react'
 import { tapCard, tapPill } from '@/components/kiosk/tap-styles'
 
 export interface ExerciseChoiceItem {
   slot: number
+  // Shown above the name instead of "תרגיל {slot}" (e.g. "תחנה 3")
+  caption?: string
   exerciseId: string
   exerciseName: string
   // Her record in it (e.g. "12.5 ק״ג בכל צד × 8 חזרות"), so a glance at
@@ -18,15 +21,19 @@ interface Props {
   hrefFor?: (exerciseId: string) => string
   onPick?: (exerciseId: string) => void
   back: { label: string; href?: string; onClick?: () => void }
+  // Under the list (e.g. "another exercise")
+  footer?: ReactNode
 }
 
 // "Hi <first name>, which exercise?" - shared by the phone pages and the kiosk
-export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick, back }: Props) {
+export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick, back, footer }: Props) {
   const card = `${tapCard} flex w-full items-center gap-4 py-8 px-5`
   const cardBody = (item: ExerciseChoiceItem) => (
     <>
       <div className="flex-1 text-center">
-        <span className="block text-xs tracking-wide text-muted-foreground mb-2">תרגיל {item.slot}</span>
+        <span className="block text-xs tracking-wide text-muted-foreground mb-2">
+          {item.caption ?? `תרגיל ${item.slot}`}
+        </span>
         <span className="block text-xl font-semibold">{item.exerciseName}</span>
         {item.best && (
           <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-success-soft px-4 py-1.5 text-success">
@@ -69,17 +76,19 @@ export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick
           <div className="flex flex-col gap-4">
             {items.map((item) =>
               onPick ? (
-                <button key={item.slot} type="button" onClick={() => onPick(item.exerciseId)} className={card}>
+                <button key={item.exerciseId} type="button" onClick={() => onPick(item.exerciseId)} className={card}>
                   {cardBody(item)}
                 </button>
               ) : (
-                <Link key={item.slot} href={hrefFor!(item.exerciseId)} className={card}>
+                <Link key={item.exerciseId} href={hrefFor!(item.exerciseId)} className={card}>
                   {cardBody(item)}
                 </Link>
               )
             )}
           </div>
         )}
+
+        {footer && <div className="mt-6">{footer}</div>}
       </div>
     </div>
   )

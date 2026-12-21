@@ -57,3 +57,41 @@ export async function getTodaysKeyExercises(): Promise<KeyExerciseSlot[]> {
     orderBy: { slot: 'asc' },
   })
 }
+
+export interface PlanExercise {
+  stationNumber: number
+  exercise: Exercise
+  // One of the day's 2 month exercises
+  isKey: boolean
+}
+
+let lastPlanSyncAt = 0
+
+function getDailyPlan() {
+  return prisma.dailyPlanExercise.findMany({
+    where: { date: todayDateOnly() },
+    include: { exercise: true },
+    orderBy: { position: 'asc' },
+  })
+}
+
+// Today's workout for phones, station by station: only exercises that are
+// active and have equipment - the ones she can progress in (abs and the like
+// have none). Pulled by the nightly sync; if it's missing, the first request
+// pulls it, at most every ON_DEMAND_SYNC_INTERVAL_MS. Empty on a day with no
+// workout in the plan calendar.
+export async function getTodaysPlanExercises(): Promise<PlanExercise[]> {
+  let plan = await getDailyPlan()
+  if (plan.length === 0 && Date.now() - lastPlanSyncAt > ON_DEMAND_SYNC_INTERVAL_MS) {
+    lastPlanSyncAt = Date.now()
+    try {
+      if ((await runDailySync()).status === 200) plan = await getDailyPlan()
+    } catch {
+      // no plan today - phones fall back to the month exercises
+    }
+  }
+  const keyIds = new Set((await getTodaysKeyExercises()).map((k) => k.exercise.id))
+  return plan
+    .filter((p) => p.exercise.isActive && p.exercise.equipment.length > 0)
+    .map((p) => ({ stationNumber: p.stationNumber, exercise: p.exercise, isKey: keyIds.has(p.exercise.id) }))
+}

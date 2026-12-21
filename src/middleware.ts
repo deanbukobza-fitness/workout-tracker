@@ -6,7 +6,7 @@ export function middleware(req: NextRequest) {
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/register')
   const isApi = pathname.startsWith('/api/')
   const isStatic = pathname.startsWith('/_next') || pathname.startsWith('/favicon')
-  // Phones that scanned the kiosk's QR code have no login; those pages check
+  // Phones that scanned the studio's QR code have no login; those pages check
   // the code themselves (see src/lib/qr-access.ts)
   const isQr = pathname === '/q' || pathname.startsWith('/q/')
 
