@@ -18,7 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Top bar */}
-      <header className="border-b border-border bg-card px-6 py-3 flex items-center justify-between">
+      <header className="border-b border-border bg-card px-6 py-3 flex items-center justify-between print:hidden">
         <div className="flex items-center gap-6">
           <Logo className="h-7 w-auto" />
           <nav className="hidden md:flex items-center gap-1">
@@ -55,7 +55,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </header>
 
       {/* Mobile nav */}
-      <nav className="md:hidden border-b border-border bg-card overflow-x-auto">
+      <nav className="md:hidden print:hidden border-b border-border bg-card overflow-x-auto">
         <div className="flex px-4">
           {navItems.map(({ href, label }) => (
             <Link

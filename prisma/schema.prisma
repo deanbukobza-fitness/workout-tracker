@@ -122,6 +122,7 @@ model Exercise {
   benchmarks            Benchmark[]
   keyExerciseSlots      MonthlyKeyExercise[]
   dailyKeyExerciseSlots DailyKeyExercise[]
+  dailyPlanEntries      DailyPlanExercise[]
   workoutSessions       WorkoutSession[]
 }
 
@@ -211,6 +212,24 @@ model DailyKeyExercise {
   exercise Exercise @relation(fields: [exerciseId], references: [id])
 
   @@unique([date, slot])
+  @@index([date])
+}
+
+// The day's whole workout from the workout-builder plan calendar, station by
+// station (DailyKeyExercise holds just its 2 month exercises). Phones show
+// the ones with equipment - the ones she can progress in.
+model DailyPlanExercise {
+  id            String   @id @default(cuid())
+  date          DateTime @db.Date
+  position      Int
+  stationNumber Int
+  exerciseId    String
+  syncedAt      DateTime @default(now())
+
+  // Just a copy of the day's plan - deleting an exercise drops it from it
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@unique([date, position])
   @@index([date])
 }
 

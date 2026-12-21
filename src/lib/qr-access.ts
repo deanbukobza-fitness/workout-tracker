@@ -1,17 +1,20 @@
 import { createHmac, timingSafeEqual } from 'crypto'
 import { cookies } from 'next/headers'
 
-// Phone access through the QR code shown on the kiosk. Scanning it lets an
-// athlete log from her own phone without an account or a password:
+// Phone access. The printed QR code at the studio's entrance (and on the
+// kiosk) points to /q/studio, which lets an athlete log from her own phone
+// without an account or a password - but only while she's booked into a
+// class happening now:
 //
-// - The QR holds a class token: signed, scoped to the live class(es), and
-//   expiring an hour after the class ends - so a photo of it shared later
-//   doesn't work, and nobody outside the studio can browse athletes' names.
-// - The phone remembers who she is (a signed athlete cookie), so from the
-//   second time on, scanning takes her straight to today's exercises.
+// - The first time, she enters her phone number; it has to match someone
+//   booked into an open class in BoostApp. The phone then remembers her (a
+//   signed athlete cookie), so from then on scanning takes her straight in.
+// - Each time, the booking is checked and a pass (a signed cookie, scoped to
+//   the class(es), expiring an hour after the class ends) is issued.
 //
-// What it allows is deliberately narrow: listing the class's athletes (as
-// the kiosk does) and logging sets for the remembered athlete only.
+// What it allows is deliberately narrow: logging sets for the remembered
+// athlete only. A test pass (admin, /admin/kiosks/test-qr) works outside
+// classes, for trying it out.
 
 export const QR_ACCESS_COOKIE = 'wt_qr'
 export const QR_ATHLETE_COOKIE = 'wt_qr_athlete'
@@ -57,12 +60,12 @@ export interface ClassAccess {
   expiresAt: number
 }
 
-// A token for the class(es) live now. `minutesLeft` is how long until the
-// last of them ends. The expiry is rounded to the minute so the QR stays the
-// same across kiosk page loads during a class.
+// A pass for the class(es) open now. `minutesLeft` is how long until the
+// last of them ends (negative once it's over); the pass lasts until an hour
+// after that. Rounded to the minute.
 export function createClassToken(classIds: number[], minutesLeft: number): string {
   const thisMinute = Math.floor(Date.now() / 60_000) * 60_000
-  const expiresAt = thisMinute + (Math.max(0, minutesLeft) + AFTER_CLASS_MINUTES) * 60_000
+  const expiresAt = thisMinute + Math.max(1, minutesLeft + AFTER_CLASS_MINUTES) * 60_000
   return seal({ k: 'class', c: classIds, exp: expiresAt })
 }
 
@@ -90,7 +93,7 @@ function readAthleteId(value: string): string | null {
 }
 
 export interface QrAccess extends ClassAccess {
-  // The athlete this phone belongs to, once she has picked her name
+  // The athlete this phone belongs to, once she has identified by phone number
   athleteId: string | null
 }
 

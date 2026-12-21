@@ -1,8 +1,10 @@
-import { getTodaysKeyExercises } from '@/lib/key-exercises'
+import type { ReactNode } from 'react'
+import { getTodaysKeyExercises, getTodaysPlanExercises } from '@/lib/key-exercises'
 import { formatPerformance } from '@/lib/equipment'
 import { getExerciseHistory } from '@/lib/personal-best'
 import { headlineBest } from '@/lib/headline-best'
-import ExerciseChoiceView from '@/components/kiosk/ExerciseChoiceView'
+import ExerciseChoiceView, { type ExerciseChoiceItem } from '@/components/kiosk/ExerciseChoiceView'
+import type { Exercise } from '@/generated/prisma/client'
 
 interface Props {
   athleteId: string
@@ -10,30 +12,54 @@ interface Props {
   // Each exercise links to `${basePath}/${exerciseId}`
   basePath: string
   back: { href: string; label: string }
+  // The whole day's workout (phones) instead of just its 2 month exercises
+  // (the kiosk); falls back to those when there's no workout today
+  wholePlan?: boolean
+  footer?: ReactNode
 }
 
 // The exercise choice as its own page (phone flow and kiosk direct links)
-export default async function ExerciseChoice({ athleteId, athleteName, basePath, back }: Props) {
-  const keyExercises = await getTodaysKeyExercises()
+export default async function ExerciseChoice({
+  athleteId,
+  athleteName,
+  basePath,
+  back,
+  wholePlan,
+  footer,
+}: Props) {
+  let entries: (Omit<ExerciseChoiceItem, 'best'> & { exercise: Exercise })[] = []
+  if (wholePlan) {
+    entries = (await getTodaysPlanExercises()).map((p, i) => ({
+      slot: i + 1,
+      caption: p.isKey ? `תחנה ${p.stationNumber} · תרגיל חודש` : `תחנה ${p.stationNumber}`,
+      exerciseId: p.exercise.id,
+      exerciseName: p.exercise.name,
+      exercise: p.exercise,
+    }))
+  }
+  if (entries.length === 0) {
+    entries = (await getTodaysKeyExercises()).map(({ slot, exercise }) => ({
+      slot,
+      exerciseId: exercise.id,
+      exerciseName: exercise.name,
+      exercise,
+    }))
+  }
+
   // Her record in each, today included (nothing excluded from history)
-  const bests = await Promise.all(
-    keyExercises.map(async ({ exercise }) => {
+  const items = await Promise.all(
+    entries.map(async ({ exercise, ...item }) => {
       const best = headlineBest(exercise, await getExerciseHistory(athleteId, exercise))
-      return [exercise.id, best ? formatPerformance(best) : null] as const
+      return { ...item, best: best ? formatPerformance(best) : null }
     })
   )
-  const bestById = new Map(bests)
   return (
     <ExerciseChoiceView
       athleteName={athleteName}
-      items={keyExercises.map(({ slot, exercise }) => ({
-        slot,
-        exerciseId: exercise.id,
-        exerciseName: exercise.name,
-        best: bestById.get(exercise.id) ?? null,
-      }))}
+      items={items}
       hrefFor={(exerciseId) => `${basePath}/${exerciseId}`}
       back={back}
+      footer={footer}
     />
   )
 }

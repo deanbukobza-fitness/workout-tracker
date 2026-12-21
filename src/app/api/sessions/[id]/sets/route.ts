@@ -19,7 +19,7 @@ type Params = { params: Promise<{ id: string }> }
 
 export async function POST(req: NextRequest, { params }: Params) {
   const session = await getSession()
-  // Without a login, a phone that scanned the kiosk's QR code may log - but
+  // Without a login, a phone that scanned the studio's QR code may log - but
   // only for the athlete it remembers
   const qrAthleteId = session ? null : ((await getQrAccess())?.athleteId ?? null)
   if (!session && !qrAthleteId) {
