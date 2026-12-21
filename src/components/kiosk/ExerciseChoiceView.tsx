@@ -13,7 +13,7 @@ export interface ExerciseChoiceItem {
   // Her record in it (e.g. "12.5 ק״ג בכל צד × 8 חזרות"), so a glance at
   // this screen is enough - no need to open the exercise to see it
   best?: string | null
-  // Her level in it, when the exercise has real levels, and the set (8RM)
+  // Her level in it, when the exercise has real levels, and the nearest set
   // for the next one - null next level: she's at the top
   level?: string | null
   nextLevel?: { label: string; target: string } | null

@@ -37,7 +37,7 @@ export default function LevelLadder({ current, className = '' }: { current: stri
   )
 }
 
-// The set that takes her to the next level (an 8RM), or that she's at the
+// The nearest set that takes her to the next level, or that she's at the
 // top - under the ladder, on the exercise list and in the exercise
 export function NextLevelLine({
   next,

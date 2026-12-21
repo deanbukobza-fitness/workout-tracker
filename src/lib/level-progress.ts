@@ -13,23 +13,26 @@ import {
 export interface LevelStatus {
   // Her level - the first one while still below its threshold
   current: string
-  // The next level and the 8-rep set that reaches it, with the same
-  // equipment (null at the top level)
+  // The next level and the nearest set that reaches it - the lightest
+  // weight from hers up that gets there in at most MAX_LEVEL_REPS, at the
+  // fewest reps - with the same equipment (null at the top level)
   next: { label: string; target: SetPerformance } | null
 }
 
-// The next level is always shown as an 8-rep max (8RM)
-const TARGET_REPS = 8
-// Brzycki overestimates long sets: for her level, a set counts as at most
-// 12 reps (records still compare the real reps - see setScore)
-export const MAX_LEVEL_REPS = 12
+// Brzycki overestimates long sets more and more: for her level a set counts
+// as at most 15 reps (about 9% high there; records still compare the real
+// reps - see setScore). Targets stay within it, so doing the target always
+// reaches the level.
+export const MAX_LEVEL_REPS = 15
 
-// The smallest weight that exists for the equipment at or above `needed`
-function weightAtLeast(equipment: SetPerformance['equipment'], needed: number): number {
-  const ladder = ladderFor(equipment)
-  const step = ladder?.find((w) => w >= needed - 1e-9)
-  if (step !== undefined) return step
-  return Math.ceil(needed / 2.5) * 2.5
+// Weights to try for a target, lightest first, from `from` up: the ones
+// that exist for the equipment, then 2.5kg steps past its heaviest (or
+// from `from`, for an unassigned exercise)
+function weightsFrom(equipment: SetPerformance['equipment'], from: number): number[] {
+  const ladder = (ladderFor(equipment) ?? []).filter((w) => w >= from - 1e-9)
+  const start = ladder.length > 0 ? ladder[ladder.length - 1] + 2.5 : from
+  const beyond = Array.from({ length: 200 }, (_, i) => Math.round((start + i * 2.5) * 100) / 100)
+  return [...ladder, ...beyond]
 }
 
 // null when levels don't apply: no real thresholds for the exercise, no
@@ -48,26 +51,28 @@ export function levelStatus(
 
   // Thresholds are 1RM; her set counts as its estimated 1RM (Brzycki - see
   // calculations.ts), whatever weight and reps she did
-  const score = setScore(exercise, { ...best, reps: Math.min(best.reps, MAX_LEVEL_REPS) })
+  const levelScore = (s: SetPerformance) =>
+    setScore(exercise, { ...s, reps: Math.min(s.reps, MAX_LEVEL_REPS) })
+  const score = levelScore(best)
   const sorted = [...benchmarks].sort((a, b) => a.levelOrder - b.levelOrder)
   // Below the first threshold she's still at the first level
   const current = assignLevel(score, benchmarks, bodyweightKg, ageYears) ?? sorted[0]
   const next = sorted.find((b) => b.levelOrder > current.levelOrder)
   if (!next) return { current: current.label, next: null }
 
-  // The next level as an 8-rep set (always 8, whatever reps she did):
-  // Brzycki solved for the weight - 1RM = w * 36 / (37 - 8)
+  // The nearest set that reaches the next level: the lightest weight from
+  // hers up that gets there within MAX_LEVEL_REPS, at the fewest reps
+  // (scored the same way as her own sets, two dumbbells counted together
+  // when comparing by total)
   const threshold = thresholdFor(next, bodyweightKg, ageYears)
-  let load = (threshold * (37 - TARGET_REPS)) / 36
-  // Two dumbbells count together when comparing by total - each is half
-  if (exercise.compareByTotal && best.equipment === 'DUMBBELL') load /= 2
-
-  return {
-    current: current.label,
-    next: {
-      label: next.label,
-      target: { ...best, weight: weightAtLeast(best.equipment, load), reps: TARGET_REPS },
-    },
+  for (const weight of weightsFrom(best.equipment, best.weight)) {
+    for (let reps = 1; reps <= MAX_LEVEL_REPS; reps++) {
+      const target = { ...best, weight, reps }
+      if (levelScore(target) >= threshold - 1e-9) {
+        return { current: current.label, next: { label: next.label, target } }
+      }
+    }
   }
+  return { current: current.label, next: null }
 }
 
