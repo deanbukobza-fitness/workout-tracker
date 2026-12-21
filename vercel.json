@@ -2,6 +2,11 @@
   "regions": [
     "fra1"
   ],
+  "git": {
+    "deploymentEnabled": {
+      "claude/service-iphone-usage-qm9wzf": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/sync-daily-exercises",
