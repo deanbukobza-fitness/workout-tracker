@@ -9,7 +9,10 @@ import PrintButton from './PrintButton'
 // class happening now). Admin only - guarded by the admin layout.
 export default function EntranceQrPage() {
   return (
-    <div className="max-w-xl mx-auto space-y-5">
+    <div className="max-w-xl mx-auto space-y-5 print:pt-12">
+      {/* No page margins when printing: browsers put their date / address
+          header and footer in the margins, so there's nowhere left for them */}
+      <style>{'@page { margin: 0; }'}</style>
       <div className="flex items-center justify-between print:hidden">
         <Link
           href="/admin/kiosks"
