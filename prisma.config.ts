@@ -8,7 +8,15 @@ export default defineConfig({
   migrations: {
     path: "prisma/migrations",
   },
+  // The CLI (migrations) prefers Neon's direct connection: Prisma Migrate
+  // holds an advisory lock, which a pooled (PgBouncer) connection doesn't
+  // keep reliably - a cause of intermittent build failures (P1002). The app
+  // itself keeps using DATABASE_URL (src/lib/prisma.ts).
   datasource: {
-    url: process.env["DATABASE_URL"],
+    url:
+      process.env["DATABASE_URL_UNPOOLED"] ??
+      process.env["POSTGRES_URL_NON_POOLING"] ??
+      process.env["DIRECT_URL"] ??
+      process.env["DATABASE_URL"],
   },
 });
