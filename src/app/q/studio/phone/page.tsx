@@ -4,6 +4,7 @@ import Logo from '@/components/shared/Logo'
 const ERRORS: Record<string, string> = {
   'not-found': 'לא מצאנו את המספר הזה ברשימת הרשומות לשיעור שמתקיים עכשיו. אפשר להזין בקיוסק.',
   unavailable: 'לא הצלחנו לבדוק את ההרשמה כרגע. נסי שוב בעוד רגע, או הזיני בקיוסק.',
+  'test-not-found': 'קוד בדיקה: המספר לא נמצא אצלנו, וגם לא בבוסט כלקוחה או כמתעניינת.',
 }
 
 type Props = { searchParams: Promise<{ error?: string }> }

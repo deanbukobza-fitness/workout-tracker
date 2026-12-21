@@ -11,3 +11,12 @@ export function normalizePhone(raw: string): string | null {
   if (digits.length < 9 || digits.length > 10) return null
   return digits
 }
+
+// The forms to try when looking a number up somewhere that may match it
+// exactly: local (0XXXXXXXXX), then international with and without "+"
+export function phoneVariants(phone: string): string[] {
+  const local = normalizePhone(phone)
+  if (!local) return []
+  const national = local.slice(1)
+  return [local, `+972${national}`, `972${national}`]
+}

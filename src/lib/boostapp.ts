@@ -2,6 +2,8 @@
 // Auth is two required headers (p-api-key, b-api-key); every response is
 // { success, message, data }, and the HTTP status carries the real outcome.
 
+import { phoneVariants } from '@/lib/phone-utils'
+
 interface BoostEnvelope<T> {
   success: boolean
   message: string
@@ -42,15 +44,19 @@ interface BoostCustomer {
   clientInformation: { id: number; name: string; phone: string | null; status: string }
 }
 
+// A customer (active or archived - never a lead) by phone, trying the
+// number's common forms in case one isn't matched
 export async function findCustomerByPhone(
   phone: string
 ): Promise<{ id: number; name: string } | null> {
-  const data = await boostFetch<{ customers: BoostCustomer[] }>(
-    `/api/customers?status=all&phone=${encodeURIComponent(phone)}`
-  )
-  const first = data.customers[0]
-  if (!first) return null
-  return { id: first.clientInformation.id, name: first.clientInformation.name }
+  for (const variant of phoneVariants(phone)) {
+    const data = await boostFetch<{ customers: BoostCustomer[] }>(
+      `/api/customers?status=all&phone=${encodeURIComponent(variant)}`
+    )
+    const first = data.customers?.[0]
+    if (first) return { id: first.clientInformation.id, name: first.clientInformation.name }
+  }
+  return null
 }
 
 export async function hasActiveSubscription(customerId: number): Promise<boolean> {
@@ -271,11 +277,19 @@ interface BoostLead {
 
 const LEAD_WINDOW_DAYS = 364 // the endpoint refuses a window over 365 days
 
-// A lead (any status, any age - phone lookups skip the date window) by phone
+// A lead by phone (phone lookups skip the date window): open leads first,
+// then any status, trying the number's common forms
 export async function findLeadByPhone(phone: string): Promise<BoostPerson | null> {
-  const data = await boostFetch<{ leads: BoostLead[] }>(`/api/leads?phone=${encodeURIComponent(phone)}`)
-  const lead = data.leads.find((l) => l.clientId)
-  return lead ? { customerId: lead.clientId, name: lead.name, phone: lead.phone } : null
+  for (const status of ['&status=lead', '']) {
+    for (const variant of phoneVariants(phone)) {
+      const data = await boostFetch<{ leads: BoostLead[] }>(
+        `/api/leads?phone=${encodeURIComponent(variant)}${status}`
+      )
+      const lead = data.leads?.find((l) => l.clientId)
+      if (lead) return { customerId: lead.clientId, name: lead.name, phone: lead.phone }
+    }
+  }
+  return null
 }
 
 // A Jerusalem calendar date (YYYY-MM-DD) `days` days ago
