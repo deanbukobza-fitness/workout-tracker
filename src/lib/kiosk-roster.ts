@@ -9,7 +9,7 @@ import { matchBoostPerson, type AthleteCandidate } from '@/lib/boost-matching'
 
 const CACHE_TTL_MS = 60_000
 
-// Per class - back-to-back classes can both be live (see EARLY_MINUTES)
+// Per class - two classes can be live at once (e.g. in different rooms)
 const cache = new Map<number, { computedAt: number; roster: Set<string> }>()
 
 // Which athletes (User.id) are actually booked into today's live class

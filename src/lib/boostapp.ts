@@ -128,8 +128,9 @@ export function jerusalemNow(): { date: string; time: string } {
   return { date: `${map.year}-${map.month}-${map.day}`, time: `${hour}:${map.minute}` }
 }
 
-// The studio's class(es) happening right now (or starting within
-// EARLY_MINUTES), filtered to strength-training
+// The studio's class(es) happening right now - from their start time, so
+// the kiosk only ever lists who is in the class under way - filtered to
+// strength-training
 // ones only. Class type isn't reliably given by name or serviceId - it's
 // the room/section a class is held in (section.name, e.g. "סטודיו כוח")
 // that distinguishes it from Pilates etc. BOOSTAPP_STRENGTH_CLASS_NAMES
@@ -159,8 +160,8 @@ export async function listStrengthClasses(date: string): Promise<BoostClass[]> {
     .sort((a, b) => a.startTime.localeCompare(b.startTime))
 }
 
-// Athletes arrive early - a class counts as live from this many minutes
-// before it starts, so her name is already on the kiosk when she walks in
+// Phones open this many minutes before a class starts, for athletes who
+// arrive early (the kiosk lists a class's names only once it has started)
 export const EARLY_MINUTES = 15
 // Phones keep working this long after a class ends, to log what's left
 export const OPEN_AFTER_MINUTES = 60
@@ -188,10 +189,12 @@ const toMinutes = (hhmm: string) => {
   return h * 60 + m
 }
 
-// Whether a class (HH:mm start/end, same day) is live at `time` (HH:mm)
+// Whether a class (HH:mm start/end, same day) is under way at `time`
+// (HH:mm) - the kiosk's names follow this: the next class's names appear
+// only once it starts, never mixed into the one still going
 export function isLiveAt(c: { startTime: string; endTime: string }, time: string): boolean {
   const now = toMinutes(time)
-  return toMinutes(c.startTime) - EARLY_MINUTES <= now && now <= toMinutes(c.endTime)
+  return toMinutes(c.startTime) <= now && now <= toMinutes(c.endTime)
 }
 
 export interface BoostClassParticipant {
