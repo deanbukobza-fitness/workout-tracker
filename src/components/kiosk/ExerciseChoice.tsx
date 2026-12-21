@@ -11,7 +11,7 @@ interface Props {
   athleteName: string
   // Each exercise links to `${basePath}/${exerciseId}`
   basePath: string
-  back: { href: string; label: string }
+  back: { href: string; label: string; plain?: boolean }
   // The whole day's workout (phones) instead of just its 2 month exercises
   // (the kiosk); falls back to those when there's no workout today
   wholePlan?: boolean
