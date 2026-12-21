@@ -3,6 +3,9 @@ import { getTodaysExerciseList, getTodaysKeyExercises, type ListedExercise } fro
 import { formatPerformance } from '@/lib/equipment'
 import { getExerciseHistory } from '@/lib/personal-best'
 import { headlineBest } from '@/lib/headline-best'
+import { levelStatus } from '@/lib/level-progress'
+import { prisma } from '@/lib/prisma'
+import { ageFromBirthDate } from '@/lib/date-utils'
 import ExerciseChoiceView from '@/components/kiosk/ExerciseChoiceView'
 
 interface Props {
@@ -32,16 +35,34 @@ export default async function ExerciseChoice({
     ? await getTodaysExerciseList()
     : (await getTodaysKeyExercises()).map(({ slot, exercise }) => ({ slot, exercise }))
 
+  // For her level: her bodyweight/age and each exercise's thresholds
+  const [athlete, benchmarks] = await Promise.all([
+    prisma.user.findUnique({ where: { id: athleteId }, select: { bodyweightKg: true, birthDate: true } }),
+    prisma.benchmark.findMany({
+      where: { exerciseId: { in: entries.map((e) => e.exercise.id) } },
+      include: { points: true, agePoints: true },
+    }),
+  ])
+  const ageYears = athlete?.birthDate ? ageFromBirthDate(athlete.birthDate) : null
+
   // Her record in each, today included (nothing excluded from history)
   const items = await Promise.all(
     entries.map(async ({ slot, caption, exercise }) => {
       const best = headlineBest(exercise, await getExerciseHistory(athleteId, exercise))
+      const level = levelStatus(
+        exercise,
+        benchmarks.filter((b) => b.exerciseId === exercise.id),
+        best,
+        athlete?.bodyweightKg,
+        ageYears
+      )
       return {
         slot,
         caption,
         exerciseId: exercise.id,
         exerciseName: exercise.name,
         best: best ? formatPerformance(best) : null,
+        level: level?.current ?? null,
       }
     })
   )

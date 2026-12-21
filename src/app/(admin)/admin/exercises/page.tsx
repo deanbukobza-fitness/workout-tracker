@@ -6,6 +6,7 @@ import DeleteExerciseButton from './DeleteExerciseButton'
 import ToggleActiveButton from './ToggleActiveButton'
 import EquipmentSelect from './EquipmentSelect'
 import { primaryKind } from '@/lib/equipment'
+import { hasRealLevels } from '@/lib/level-utils'
 
 export default async function AdminExercisesPage({
   searchParams,
@@ -16,12 +17,15 @@ export default async function AdminExercisesPage({
   const showHidden = status === 'hidden'
   // Active exercises still waiting for an equipment type
   const showUnassigned = status === 'unassigned'
+  // Active weighted exercises whose levels aren't set yet - athletes see no
+  // level for them until they are
+  const showNoLevels = status === 'nolevels'
 
-  const [exercises, activeCount, hiddenCount, unassignedCount] = await Promise.all([
+  const [allExercises, activeCount, hiddenCount, unassignedCount] = await Promise.all([
     prisma.exercise.findMany({
       where: { isActive: !showHidden, ...(showUnassigned ? { equipment: { isEmpty: true } } : {}) },
       include: {
-        benchmarks: { orderBy: { levelOrder: 'asc' } },
+        benchmarks: { orderBy: { levelOrder: 'asc' }, include: { _count: { select: { points: true } } } },
         _count: { select: { workoutSessions: true } },
       },
       orderBy: { name: 'asc' },
@@ -30,6 +34,14 @@ export default async function AdminExercisesPage({
     prisma.exercise.count({ where: { isActive: false } }),
     prisma.exercise.count({ where: { isActive: true, equipment: { isEmpty: true } } }),
   ])
+
+  const needsLevels = (ex: (typeof allExercises)[number]) =>
+    ex.isActive &&
+    ex.equipment.length > 0 &&
+    primaryKind(ex) === 'WEIGHT' &&
+    !hasRealLevels(ex.benchmarks.map((b) => ({ ...b, points: Array(b._count.points) })))
+  const noLevelsCount = showHidden ? 0 : allExercises.filter(needsLevels).length
+  const exercises = showNoLevels ? allExercises.filter(needsLevels) : allExercises
 
   return (
     <div className="max-w-4xl mx-auto space-y-4">
@@ -47,7 +59,7 @@ export default async function AdminExercisesPage({
         <Link
           href="/admin/exercises"
           className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${
-            !showHidden && !showUnassigned
+            !showHidden && !showUnassigned && !showNoLevels
               ? 'border-primary text-primary'
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
@@ -73,6 +85,16 @@ export default async function AdminExercisesPage({
           }`}
         >
           בלי ציוד ({unassignedCount})
+        </Link>
+        <Link
+          href="/admin/exercises?status=nolevels"
+          className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${
+            showNoLevels
+              ? 'border-primary text-primary'
+              : 'border-transparent text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          בלי רמות{showHidden || showUnassigned ? '' : ` (${noLevelsCount})`}
         </Link>
       </div>
 

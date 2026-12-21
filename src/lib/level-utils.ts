@@ -1,6 +1,6 @@
-// Levels are off for now: many exercises still have only placeholder
-// thresholds (0kg), which would put anyone at the top level. Turn back on
-// once every exercise has real weights per level.
+// The level on the "saved" screen and the progress page stays off; levels
+// show next to her record and on the exercise screen instead (see
+// level-progress.ts) - and only for exercises with real thresholds
 export const SHOW_LEVELS = false
 
 export interface BenchmarkPointData {
@@ -58,7 +58,7 @@ const REFERENCE_AGE = 30
 // strengthlevel.com's own calculator does: the bodyweight-adjusted threshold,
 // scaled by how the age-only standard at her age compares to the age-only
 // standard at 30 (verified empirically - see level-utils plan notes).
-function thresholdFor(
+export function thresholdFor(
   b: BenchmarkData,
   bodyweightKg: number | null | undefined,
   ageYears: number | null | undefined
@@ -76,6 +76,19 @@ function thresholdFor(
   if (ageThreshold === null || !referenceAgeThreshold) return bwThreshold
 
   return (bwThreshold * ageThreshold) / referenceAgeThreshold
+}
+
+// Whether an exercise's levels are real: thresholds synced per bodyweight
+// (strengthlevel.com), or 4 typed-in weights, each above the one before.
+// Placeholders (0kg) would put anyone at the top level, so those exercises
+// show no level at all.
+export function hasRealLevels(
+  benchmarks: { minWeight: number; levelOrder: number; points?: unknown[] }[]
+): boolean {
+  if (benchmarks.length < 4) return false
+  const sorted = [...benchmarks].sort((a, b) => a.levelOrder - b.levelOrder)
+  if (sorted.every((b) => (b.points?.length ?? 0) > 0)) return true
+  return sorted.every((b, i) => b.minWeight > 0 && (i === 0 || b.minWeight > sorted[i - 1].minWeight))
 }
 
 export interface LevelDistributionEntry {
