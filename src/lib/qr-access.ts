@@ -76,6 +76,20 @@ export function createTestToken(validMinutes = 30): string {
   return seal({ k: 'class', c: [], exp: Date.now() + validMinutes * 60_000 })
 }
 
+// A test code that opens a specific athlete's workout directly - the admin
+// picks her by phone number (/admin/kiosks/test-qr). Scanning it remembers
+// her and gives a test pass in one step.
+export function createAthleteTestToken(athleteId: string, validMinutes = 60): string {
+  return seal({ k: 'test-athlete', id: athleteId, exp: Date.now() + validMinutes * 60_000 })
+}
+
+export function readAthleteTestToken(token: string): { athleteId: string; expiresAt: number } | null {
+  const p = unseal(token)
+  if (!p || p.k !== 'test-athlete' || typeof p.id !== 'string' || typeof p.exp !== 'number') return null
+  if (p.exp < Date.now()) return null
+  return { athleteId: p.id, expiresAt: p.exp }
+}
+
 export function readClassToken(token: string): ClassAccess | null {
   const p = unseal(token)
   if (!p || p.k !== 'class' || typeof p.exp !== 'number' || !Array.isArray(p.c)) return null
