@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { createTestToken } from '@/lib/qr-access'
 import QrSvg from '@/components/kiosk/QrSvg'
 
-const VALID_MINUTES = 30
+const VALID_MINUTES = 60
 
 // Try the phone (QR) flow outside a class. Admin only - guarded by the admin
 // layout. A fresh code is made on every page load.
