@@ -1,5 +1,11 @@
 import { hasRealLevels, assignLevel, thresholdFor, type BenchmarkData } from '@/lib/level-utils'
-import { kindOfSet, ladderFor, setScore, type ExerciseEquipment, type SetPerformance } from '@/lib/equipment'
+import {
+  kindOfSet,
+  ladderFor,
+  setScore,
+  type ExerciseEquipment,
+  type SetPerformance,
+} from '@/lib/equipment'
 
 // Where she stands in an exercise's levels, and the set that would take her
 // to the next one. Pure and client-safe.
@@ -14,6 +20,9 @@ export interface LevelStatus {
 
 // The next level is always shown as an 8-rep max (8RM)
 const TARGET_REPS = 8
+// Brzycki overestimates long sets: for her level, a set counts as at most
+// 12 reps (records still compare the real reps - see setScore)
+export const MAX_LEVEL_REPS = 12
 
 // The smallest weight that exists for the equipment at or above `needed`
 function weightAtLeast(equipment: SetPerformance['equipment'], needed: number): number {
@@ -39,7 +48,7 @@ export function levelStatus(
 
   // Thresholds are 1RM; her set counts as its estimated 1RM (Brzycki - see
   // calculations.ts), whatever weight and reps she did
-  const score = setScore(exercise, best)
+  const score = setScore(exercise, { ...best, reps: Math.min(best.reps, MAX_LEVEL_REPS) })
   const sorted = [...benchmarks].sort((a, b) => a.levelOrder - b.levelOrder)
   // Below the first threshold she's still at the first level
   const current = assignLevel(score, benchmarks, bodyweightKg, ageYears) ?? sorted[0]
@@ -61,3 +70,4 @@ export function levelStatus(
     },
   }
 }
+

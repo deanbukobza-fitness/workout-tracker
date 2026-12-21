@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, Trophy } from 'lucide-react'
-import LevelLadder from '@/components/progress/LevelLadder'
+import LevelLadder, { NextLevelLine } from '@/components/progress/LevelLadder'
 import { tapCard, tapPill } from '@/components/kiosk/tap-styles'
 
 export interface ExerciseChoiceItem {
@@ -13,8 +13,10 @@ export interface ExerciseChoiceItem {
   // Her record in it (e.g. "12.5 ק״ג בכל צד × 8 חזרות"), so a glance at
   // this screen is enough - no need to open the exercise to see it
   best?: string | null
-  // Her level in it, when the exercise has real levels
+  // Her level in it, when the exercise has real levels, and the set (8RM)
+  // for the next one - null next level: she's at the top
   level?: string | null
+  nextLevel?: { label: string; target: string } | null
 }
 
 interface Props {
@@ -49,7 +51,12 @@ export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick
             <span className="text-base font-semibold tabular-nums">{item.best}</span>
           </span>
         )}
-        {item.level && <LevelLadder current={item.level} className="mt-3" />}
+        {item.level && (
+          <>
+            <LevelLadder current={item.level} className="mt-3" />
+            <NextLevelLine next={item.nextLevel ?? null} className="mt-1.5" />
+          </>
+        )}
       </div>
       {/* Points forward (left, in RTL) - this card leads somewhere */}
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">

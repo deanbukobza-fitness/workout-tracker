@@ -36,3 +36,26 @@ export default function LevelLadder({ current, className = '' }: { current: stri
     </div>
   )
 }
+
+// The set that takes her to the next level (an 8RM), or that she's at the
+// top - under the ladder, on the exercise list and in the exercise
+export function NextLevelLine({
+  next,
+  className = '',
+}: {
+  next: { label: string; target: string } | null
+  className?: string
+}) {
+  return (
+    <div className={`text-center text-sm text-muted-foreground ${className}`}>
+      {next ? (
+        <>
+          לרמת {next.label}:{' '}
+          <span className="font-medium text-foreground tabular-nums">{next.target}</span>
+        </>
+      ) : (
+        'הגעת לרמה הגבוהה ביותר'
+      )}
+    </div>
+  )
+}

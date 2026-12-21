@@ -330,7 +330,12 @@ function withBest(
     const e = data.find((d) => d.exerciseId === item.exerciseId)
     const best = e ? headlineBest(e.exercise, e.history, e.initialSets) : null
     const level = e ? levelStatus(e.exercise, e.benchmarks, best, e.bodyweightKg, e.ageYears) : null
-    return { ...item, best: best ? formatPerformance(best) : null, level: level?.current ?? null }
+    return {
+      ...item,
+      best: best ? formatPerformance(best) : null,
+      level: level?.current ?? null,
+      nextLevel: level?.next ? { label: level.next.label, target: formatPerformance(level.next.target) } : null,
+    }
   })
 }
 

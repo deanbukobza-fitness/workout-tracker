@@ -14,7 +14,7 @@ import SetInput, { bestFor, initialEntry } from '@/components/logging/SetInput'
 import { startSession, type StartSession } from '@/components/logging/start-session'
 import { bestWithToday } from '@/lib/headline-best'
 import { levelStatus } from '@/lib/level-progress'
-import LevelLadder from '@/components/progress/LevelLadder'
+import LevelLadder, { NextLevelLine } from '@/components/progress/LevelLadder'
 import { tapPill } from '@/components/kiosk/tap-styles'
 import {
   equipmentShortLabel,
@@ -338,16 +338,9 @@ export default function KeyExerciseLogger({
           {levels && (
             <div className="mt-3 space-y-0.5 border-t border-pr/30 pt-3 text-sm">
               <LevelLadder current={levels.current} className="pb-1" />
-              {levels.next ? (
-                <div className="text-muted-foreground">
-                  לרמת {levels.next.label}:{' '}
-                  <span className="font-medium text-foreground tabular-nums">
-                    {formatPerformance(levels.next.target)}
-                  </span>
-                </div>
-              ) : (
-                <div className="text-muted-foreground">הגעת לרמה הגבוהה ביותר</div>
-              )}
+              <NextLevelLine
+                next={levels.next && { label: levels.next.label, target: formatPerformance(levels.next.target) }}
+              />
             </div>
           )}
         </div>
