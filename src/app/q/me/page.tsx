@@ -26,6 +26,7 @@ export default async function QrMePage() {
       basePath="/q/me"
       back={{ href: '/q/studio/switch', label: 'זו לא את? החליפי משתמשת', plain: true }}
       wholePlan
+      listTitle="תרגילים לבניית התקדמות"
       footer={
         <div className="flex justify-center">
           <Link href="/q/me/search" className={`${tapPill} text-base`}>

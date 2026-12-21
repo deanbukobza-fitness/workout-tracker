@@ -16,6 +16,7 @@ interface Props {
   // (the kiosk); falls back to those when there's no workout today
   wholePlan?: boolean
   footer?: ReactNode
+  listTitle?: string
 }
 
 // The exercise choice as its own page (phone flow and kiosk direct links)
@@ -26,6 +27,7 @@ export default async function ExerciseChoice({
   back,
   wholePlan,
   footer,
+  listTitle,
 }: Props) {
   let entries: (Omit<ExerciseChoiceItem, 'best'> & { exercise: Exercise })[] = []
   if (wholePlan) {
@@ -60,6 +62,7 @@ export default async function ExerciseChoice({
       hrefFor={(exerciseId) => `${basePath}/${exerciseId}`}
       back={back}
       footer={footer}
+      listTitle={listTitle}
     />
   )
 }

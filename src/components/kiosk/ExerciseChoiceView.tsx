@@ -25,10 +25,12 @@ interface Props {
   back: { label: string; href?: string; onClick?: () => void; plain?: boolean }
   // Under the list (e.g. "another exercise")
   footer?: ReactNode
+  // A heading right above the exercise cards (e.g. on phones)
+  listTitle?: string
 }
 
 // "Hi <first name>, which exercise?" - shared by the phone pages and the kiosk
-export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick, back, footer }: Props) {
+export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick, back, footer, listTitle }: Props) {
   const card = `${tapCard} flex w-full items-center gap-4 py-8 px-5`
   const cardBody = (item: ExerciseChoiceItem) => (
     <>
@@ -76,6 +78,10 @@ export default function ExerciseChoiceView({ athleteName, items, hrefFor, onPick
           היי {athleteName.trim().split(/\s+/)[0]}!
         </h1>
         <p className="text-center text-muted-foreground mb-8">איזה תרגיל מתחילות?</p>
+
+        {listTitle && items.length > 0 && (
+          <h2 className="mb-4 text-center text-lg font-semibold">{listTitle}</h2>
+        )}
 
         {items.length === 0 ? (
           <p className="text-muted-foreground text-center">לא הוגדרו תרגילי מפתח להיום</p>
