@@ -43,7 +43,7 @@ export function NextLevelLine({
   next,
   className = '',
 }: {
-  next: { label: string; target: string } | null
+  next: { label: string; target: string; alternative?: string | null } | null
   className?: string
 }) {
   return (
@@ -52,6 +52,12 @@ export function NextLevelLine({
         <>
           לרמת {next.label}:{' '}
           <span className="font-medium text-foreground tabular-nums">{next.target}</span>
+          {next.alternative && (
+            <div className="mt-0.5">
+              או:{' '}
+              <span className="font-medium text-foreground tabular-nums">{next.alternative}</span>
+            </div>
+          )}
         </>
       ) : (
         'הגעת לרמה הגבוהה ביותר'

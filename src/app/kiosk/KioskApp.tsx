@@ -334,7 +334,7 @@ function withBest(
       ...item,
       best: best ? formatPerformance(best) : null,
       level: level?.current ?? null,
-      nextLevel: level?.next ? { label: level.next.label, target: formatPerformance(level.next.target) } : null,
+      nextLevel: level?.next ? { label: level.next.label, target: formatPerformance(level.next.target), alternative: level.next.alternative && formatPerformance(level.next.alternative) } : null,
     }
   })
 }

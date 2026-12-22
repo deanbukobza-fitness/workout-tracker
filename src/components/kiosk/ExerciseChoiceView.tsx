@@ -16,7 +16,7 @@ export interface ExerciseChoiceItem {
   // Her level in it, when the exercise has real levels, and the nearest set
   // for the next one - null next level: she's at the top
   level?: string | null
-  nextLevel?: { label: string; target: string } | null
+  nextLevel?: { label: string; target: string; alternative?: string | null } | null
 }
 
 interface Props {

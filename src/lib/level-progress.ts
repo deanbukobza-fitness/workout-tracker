@@ -15,8 +15,10 @@ export interface LevelStatus {
   current: string
   // The next level and the nearest set that reaches it - the lightest
   // weight from hers up that gets there in at most MAX_LEVEL_REPS, at the
-  // fewest reps - with the same equipment (null at the top level)
-  next: { label: string; target: SetPerformance } | null
+  // fewest reps - with the same equipment (null at the top level).
+  // alternative: a heavier weight that gets there in ALT_MIN_REPS to
+  // ALT_MAX_REPS, when the nearest set takes more than ALT_MAX_REPS
+  next: { label: string; target: SetPerformance; alternative: SetPerformance | null } | null
 }
 
 // Brzycki overestimates long sets more and more: for her level a set counts
@@ -24,6 +26,10 @@ export interface LevelStatus {
 // reps - see setScore). Targets stay within it, so doing the target always
 // reaches the level.
 export const MAX_LEVEL_REPS = 15
+
+// The heavier alternative is a low-rep set: at least 8, at most 10 reps
+export const ALT_MIN_REPS = 8
+export const ALT_MAX_REPS = 10
 
 // Weights to try for a target, lightest first, from `from` up: the ones
 // that exist for the equipment, then 2.5kg steps past its heaviest (or
@@ -65,13 +71,34 @@ export function levelStatus(
   // (scored the same way as her own sets, two dumbbells counted together
   // when comparing by total)
   const threshold = thresholdFor(next, bodyweightKg, ageYears)
-  for (const weight of weightsFrom(best.equipment, best.weight)) {
+  // Fewest reps at a weight that reach the next level (null: not within
+  // MAX_LEVEL_REPS)
+  const repsNeeded = (weight: number): number | null => {
     for (let reps = 1; reps <= MAX_LEVEL_REPS; reps++) {
-      const target = { ...best, weight, reps }
-      if (levelScore(target) >= threshold - 1e-9) {
-        return { current: current.label, next: { label: next.label, target } }
+      if (levelScore({ ...best, weight, reps }) >= threshold - 1e-9) return reps
+    }
+    return null
+  }
+
+  const weights = weightsFrom(best.equipment, best.weight)
+  for (let i = 0; i < weights.length; i++) {
+    const reps = repsNeeded(weights[i])
+    if (reps === null) continue
+    const target = { ...best, weight: weights[i], reps }
+    // Already a low-rep set: no second option needed
+    let alternative: SetPerformance | null = null
+    if (reps > ALT_MAX_REPS) {
+      // The next heavier weight that gets there in at most ALT_MAX_REPS,
+      // shown with at least ALT_MIN_REPS
+      for (const weight of weights.slice(i + 1)) {
+        const r = repsNeeded(weight)
+        if (r !== null && r <= ALT_MAX_REPS) {
+          alternative = { ...best, weight, reps: Math.max(ALT_MIN_REPS, r) }
+          break
+        }
       }
     }
+    return { current: current.label, next: { label: next.label, target, alternative } }
   }
   return { current: current.label, next: null }
 }
