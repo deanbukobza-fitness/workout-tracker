@@ -339,7 +339,7 @@ export default function KeyExerciseLogger({
             <div className="mt-3 space-y-0.5 border-t border-pr/30 pt-3 text-sm">
               <LevelLadder current={levels.current} className="pb-1" />
               <NextLevelLine
-                next={levels.next && { label: levels.next.label, target: formatPerformance(levels.next.target) }}
+                next={levels.next && { label: levels.next.label, target: formatPerformance(levels.next.target), alternative: levels.next.alternative && formatPerformance(levels.next.alternative) }}
               />
             </div>
           )}
