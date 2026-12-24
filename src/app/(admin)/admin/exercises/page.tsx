@@ -47,10 +47,10 @@ export default async function AdminExercisesPage({
     <div className="max-w-4xl mx-auto space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">תרגילים</h1>
-        <Link href="/admin/exercises/new">
+        <Link href="/admin/exercises/add">
           <Button>
             <Plus size={16} className="ms-1" />
-            תרגיל חדש
+            הוספה מתוכנת הבנייה
           </Button>
         </Link>
       </div>

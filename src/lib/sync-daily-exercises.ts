@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { ensureDefaultBenchmarks } from '@/lib/benchmark-levels'
 import { planEntriesFromWorkout, type BuilderWorkout } from '@/lib/workout-plan'
+import { loginToWorkoutBuilder } from '@/lib/workout-builder'
 
 interface TodayMonthlyExerciseItem {
   plan_id: number
@@ -21,19 +22,6 @@ interface TodayMonthlyExercisesResponse {
 export interface DailySyncResult {
   status: number
   body: Record<string, unknown>
-}
-
-async function loginToWorkoutBuilder(baseUrl: string, email: string, password: string) {
-  const res = await fetch(`${baseUrl}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ username: email, password }),
-  })
-  if (!res.ok) {
-    throw new Error(`התחברות ל-workout-builder נכשלה (${res.status})`)
-  }
-  const data = await res.json()
-  return data.access_token as string
 }
 
 // Pulls today's scheduled workout plan from workout-builder and, if exactly
